@@ -1,0 +1,82 @@
+{
+  "calibration": {
+    "sdr": {
+      "title": "Calibração SDR Básica",
+      "detail": "Ajuste brilho ao ambiente, evite estourar branco/preto no contraste, mantenha nitidez moderada para não criar halos em texto e escolha temperatura de cor neutra próxima ao padrão de referência."
+    },
+    "hdr": {
+      "title": "Calibração HDR (Sistema, Console e Jogo)",
+      "detail": "Configure o limite de luminância (nits) de acordo com o pico real do display e use a calibração interna do jogo para definir ponto de corte das altas luzes e nível de preto sem lavar sombras."
+    },
+    "vrr-od": {
+      "title": "Sincronizando Overdrive com a Taxa de Quadros",
+      "detail": "Em monitores com VRR, overdrive muito agressivo calibrado para 240 Hz pode gerar inverse ghosting quando o jogo roda a 80–110 FPS; prefira o nível estável sem artefatos."
+    }
+  },
+  "xrays": [
+    {
+      "question": "A etiqueta '1 ms' na caixa do monitor garante 1 ms real em todas as transições sem rastro?",
+      "answer": "Não. Muitas vezes refere-se a condições específicas de teste ou overdrive extremo com inverse ghosting; medições reais avaliam o tempo médio e erros de transição."
+    },
+    {
+      "question": "Aumentar o overdrive sempre melhora o movimento na tela?",
+      "answer": "Não. Overdrive excessivo cria inverse ghosting (halos visíveis atrás de elementos em movimento rápido)."
+    },
+    {
+      "question": "Ativar HDR no Windows ou console em qualquer monitor melhora a imagem automaticamente?",
+      "answer": "Não. Displays sem bom brilho de pico, contraste ou mapeamento de tons adequado podem parecer lavados ou com altas luzes estouradas em HDR."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "prompt": "O que é 'inverse ghosting' em um monitor?",
+      "options": [
+        "Rastro/halo gerado por excesso de overdrive (sobretensão) na transição de pixels",
+        "Aumento da resolução nativa do painel de 1080p para 4K",
+        "Redução automática do consumo de energia da fonte do PC"
+      ],
+      "correct": 0,
+      "explanation": "Inverse ghosting ocorre quando o overdrive força a transição além do ponto ideal, produzindo halos visíveis no movimento."
+    },
+    {
+      "id": "q2",
+      "prompt": "Qual característica distingue painéis OLED de IPS e VA tradicionais?",
+      "options": [
+        "Pixels autoemissivos que podem desligar individualmente, entregando contraste muito alto e transições rápidas",
+        "Uso obrigatório de lâmpada fluorescente traseira",
+        "Ausência de taxa de atualização em Hz"
+      ],
+      "correct": 0,
+      "explanation": "Cada pixel OLED emite sua própria luz, permitindo pretos profundos e comutação rápida."
+    },
+    {
+      "id": "q3",
+      "prompt": "Qual é a duração aproximada de um quadro a 144 Hz?",
+      "options": [
+        "Cerca de 6,94 ms (1000 / 144)",
+        "Exatamente 50,0 ms",
+        "100,0 ms"
+      ],
+      "correct": 0,
+      "explanation": "1000 ms divididos por 144 atualizações por segundo equivalem a aproximadamente 6,94 ms por quadro."
+    }
+  ],
+  "references": [
+    {
+      "category": "Testes de Monitores e TVs",
+      "items": [
+        {
+          "title": "RTINGS — Monitor & TV Reviews",
+          "url": "https://www.rtings.com/monitor",
+          "note": "Medições de tempo de resposta, overdrive, contraste, HDR e VRR."
+        },
+        {
+          "title": "Monitors Unboxed / Hardware Unboxed — Display Testing",
+          "url": "https://www.youtube.com/@MonitorsUnboxed",
+          "note": "Análises práticas de painéis, calibração, overdrive e custo-benefício."
+        }
+      ]
+    }
+  ]
+}
