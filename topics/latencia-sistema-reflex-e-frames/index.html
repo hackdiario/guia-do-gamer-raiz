@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10 — Latência de Ponta a Ponta, Frametime e Frame Generation | guia-do-gamer-raiz</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('ggr-theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    })();
+  </script>
+  <style>
+    .topic-layout {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 2.25rem;
+      align-items: start;
+      padding: 1.25rem 0 3rem;
+    }
+
+    .anchor-nav {
+      position: sticky;
+      top: 1.5rem;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1rem;
+    }
+
+    .anchor-nav-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .anchor-nav ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .anchor-nav a {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      display: block;
+      padding: 0.2rem 0.35rem;
+      border-left: 2px solid transparent;
+      transition: all var(--transition-fast);
+    }
+
+    .anchor-nav a:hover,
+    .anchor-nav a.is-active {
+      color: var(--accent-red);
+      border-left-color: var(--accent-red);
+      background-color: var(--bg-subtle);
+    }
+
+    .topic-main section {
+      margin-bottom: 3rem;
+      scroll-margin-top: 1.5rem;
+    }
+
+    .topic-main h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .topic-main h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 1.35rem 0 0.5rem;
+    }
+
+    .topic-main p {
+      margin-bottom: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent-red);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      color: var(--text-primary);
+    }
+
+    .tech-list {
+      margin: 0.75rem 0 1.25rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .tech-list li {
+      color: var(--text-secondary);
+    }
+
+    .tech-list strong {
+      color: var(--text-primary);
+    }
+
+    .spec-table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: top;
+    }
+
+    .spec-table th {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .spec-table td {
+      color: var(--text-secondary);
+    }
+
+    .spec-table td strong {
+      color: var(--text-primary);
+    }
+
+    /* Pipeline de Latência */
+    .diagram-box {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+    }
+
+    .diagram-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+    }
+
+    .pipe-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .pipe-pulse {
+      stroke: var(--accent-red);
+      stroke-width: 2.3;
+      stroke-dasharray: 6 5;
+      fill: none;
+      animation: pipeDash 1.15s linear infinite;
+    }
+
+    @keyframes pipeDash {
+      to {
+        stroke-dashoffset: -22;
+      }
+    }
+
+    /* Simulador de Latência, VRR, Reflex e Frame Generation */
+    .lat-panel {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+    }
+
+    .lat-controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    .lat-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .lat-field label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .lat-field select,
+    .lat-field input[type="range"] {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      padding: 0.45rem;
+    }
+
+    .lat-field input[type="range"] {
+      padding: 0;
+      accent-color: var(--accent-red);
+      cursor: pointer;
+    }
+
+    .lat-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .btn-ghost {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.5rem 0.85rem;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--accent-red);
+    }
+
+    .lat-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+      border-top: 2px solid var(--border-strong);
+      padding-top: 1rem;
+    }
+
+    .metric-card {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      padding: 0.7rem 0.8rem;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      display: block;
+    }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+      display: block;
+    }
+
+    .is-warn {
+      color: var(--accent-red);
+    }
+
+    .lat-diag {
+      margin-top: 0.85rem;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      padding: 0.75rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .lat-diag strong {
+      color: var(--text-primary);
+    }
+
+    /* Matriz de Cenários */
+    .mode-box {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+    }
+
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .mode-tab {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.45rem 0.8rem;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .mode-tab.is-active {
+      background-color: var(--accent-red);
+      border-color: var(--accent-red);
+      color: var(--text-on-accent);
+      font-weight: 600;
+    }
+
+    .mode-output {
+      border-top: 1px solid var(--border-color);
+      padding-top: 0.85rem;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .mode-output strong {
+      color: var(--text-primary);
+    }
+
+    /* Raio-X e Quiz */
+    .xray-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+
+    .xray-card {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+    }
+
+    .xray-trigger {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      padding: 0.9rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .xray-trigger:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .xray-indicator {
+      font-family: var(--font-mono);
+      color: var(--accent-red);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .xray-body {
+      display: none;
+      padding: 0 1rem 1rem;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .xray-card.is-open .xray-body {
+      display: block;
+      padding-top: 0.85rem;
+    }
+
+    .quiz-box {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1.25rem;
+      margin: 1.25rem 0;
+    }
+
+    .quiz-question {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .quiz-q-title {
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      font-size: 0.95rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .quiz-option-btn {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .quiz-option-btn:hover:not(:disabled) {
+      border-color: var(--accent-red);
+    }
+
+    .quiz-option-btn.is-correct {
+      border-color: var(--border-strong);
+      background-color: var(--bg-subtle);
+      font-weight: 700;
+    }
+
+    .quiz-option-btn.is-wrong {
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    .quiz-feedback {
+      margin-top: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      padding: 0.6rem 0.75rem;
+      background-color: var(--bg-subtle);
+      border-left: 2px solid var(--accent-red);
+    }
+
+    .btn-primary-red {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.65rem 1.1rem;
+      background-color: var(--accent-red);
+      color: var(--text-on-accent);
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary-red:hover {
+      background-color: var(--accent-red-hover);
+    }
+
+    .quiz-score {
+      margin-top: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .ref-card {
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      padding: 1rem;
+    }
+
+    .ref-card h3 {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: var(--accent-red);
+      margin-bottom: 0.65rem;
+    }
+
+    .ref-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      font-size: 0.85rem;
+    }
+
+    .ref-card a {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .ref-card a:hover {
+      color: var(--accent-red);
+      border-bottom-color: var(--accent-red);
+    }
+
+    .ref-card span {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      margin-top: 0.15rem;
+    }
+
+    @media (max-width: 820px) {
+      .topic-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .anchor-nav {
+        position: static;
+      }
+
+      .lat-controls,
+      .lat-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button id="theme-toggle" class="bookmark-toggle" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+  </button>
+
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Navegação estrutural">
+      <a href="../../index.html">&larr; Voltar ao Sumário</a>
+      <span>/</span>
+      <span>10. Performance &amp; Input</span>
+    </nav>
+
+    <header class="editorial-header">
+      <div class="meta-bar">
+        <span>TRILHA: PERFORMANCE &amp; INPUT</span>
+        <span>TÓPICO 10</span>
+      </div>
+      <h1 class="site-title">Latência de Ponta a Ponta, Frametime e Frame Generation</h1>
+      <p class="site-subtitle">
+        Input lag, pipeline de renderização, V-Sync, G-Sync/FreeSync, Reflex/Anti-Lag e impacto de upscaling/FG.
+      </p>
+    </header>
+
+    <div class="topic-layout">
+      <aside class="anchor-nav" aria-label="Índice da seção">
+        <div class="anchor-nav-title">Sumário Técnico</div>
+        <ul id="anchor-list">
+          <li><a href="#sec-pipeline-latencia">1. Pipeline de Latência Total</a></li>
+          <li><a href="#sec-sync-reflex">2. V-Sync, VRR, Reflex e Anti-Lag</a></li>
+          <li><a href="#sec-upscaling-fg">3. Upscaling e Frame Generation</a></li>
+          <li><a href="#sec-sim-latencia">4. Simulador de Latência e FG</a></li>
+          <li><a href="#sec-perfis">5. Ajuste por Estilo de Jogo</a></li>
+          <li><a href="#sec-raiox">6. Mitos vs. Realidade</a></li>
+          <li><a href="#sec-quiz">7. Quiz Prático</a></li>
+          <li><a href="#sec-referencias">8. Referências</a></li>
+        </ul>
+      </aside>
+
+      <main class="topic-main">
+        <section id="sec-pipeline-latencia">
+          <h2>1. Pipeline de Latência de Ponta a Ponta (System Latency)</h2>
+          <p>
+            A latência percebida entre um clique/movimento e a resposta visual na tela soma etapas de entrada, processamento de CPU, fila de renderização da GPU e atualização do monitor.
+          </p>
+
+          <div class="diagram-box">
+            <div class="diagram-top">
+              <span>CADEIA DE LATÊNCIA: PERIFÉRICO &rarr; CPU &rarr; FILA GPU &rarr; RENDER &rarr; DISPLAY</span>
+              <span>VERMELHO = FILA E SINCRONIA</span>
+            </div>
+            <svg class="pipe-svg" viewBox="0 0 600 135" role="img" aria-label="Etapas da latência do sistema do periférico até o display">
+              <rect x="14" y="32" width="102" height="62" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.5"></rect>
+              <text x="65" y="58" text-anchor="middle" font-family="monospace" font-size="9" fill="currentColor">1. INPUT</text>
+              <text x="65" y="74" text-anchor="middle" font-family="monospace" font-size="8" fill="currentColor">Mouse/Controle</text>
+
+              <rect x="134" y="32" width="106" height="62" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.5"></rect>
+              <text x="187" y="58" text-anchor="middle" font-family="monospace" font-size="9" fill="currentColor">2. CPU + FILA</text>
+              <text x="187" y="74" text-anchor="middle" font-family="monospace" font-size="8" fill="currentColor">Simulação/Queue</text>
+
+              <rect x="258" y="32" width="106" height="62" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.5"></rect>
+              <text x="311" y="58" text-anchor="middle" font-family="monospace" font-size="9" fill="currentColor">3. GPU</text>
+              <text x="311" y="74" text-anchor="middle" font-family="monospace" font-size="8" fill="currentColor">Render/Upscale/FG</text>
+
+              <rect x="382" y="32" width="102" height="62" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.5"></rect>
+              <text x="433" y="58" text-anchor="middle" font-family="monospace" font-size="9" fill="currentColor">4. SWAP/VRR</text>
+              <text x="433" y="74" text-anchor="middle" font-family="monospace" font-size="8" fill="currentColor">Entrega quadro</text>
+
+              <rect x="502" y="32" width="84" height="62" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.5"></rect>
+              <text x="544" y="58" text-anchor="middle" font-family="monospace" font-size="9" fill="currentColor">5. TELA</text>
+              <text x="544" y="74" text-anchor="middle" font-family="monospace" font-size="8" fill="currentColor">Scanout/Pixel</text>
+
+              <line x1="116" y1="63" x2="134" y2="63" class="pipe-pulse"></line>
+              <line x1="240" y1="63" x2="258" y2="63" class="pipe-pulse"></line>
+              <line x1="364" y1="63" x2="382" y2="63" class="pipe-pulse"></line>
+              <line x1="484" y1="63" x2="502" y2="63" class="pipe-pulse"></line>
+            </svg>
+          </div>
+
+          <div class="formula-box">
+            Frametime Base (ms) &asymp; 1000 / FPS Real Renderizado
+          </div>
+        </section>
+
+        <section id="sec-sync-reflex">
+          <h2>2. V-Sync, G-Sync / FreeSync (VRR), Reflex e Anti-Lag</h2>
+          <div class="spec-table-wrap">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Tecnologia</th>
+                  <th>Efeito em Tearing e Fluidez</th>
+                  <th>Impacto em Latência</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>V-Sync (tradicional)</strong></td>
+                  <td>Elimina tearing travando quadros no ciclo de refresh fixo</td>
+                  <td>Pode elevar latência ao segurar quadros quando a GPU não acompanha o ciclo</td>
+                </tr>
+                <tr>
+                  <td><strong>G-Sync / FreeSync (VRR)</strong></td>
+                  <td>Sincroniza atualização do painel com quadros variáveis na faixa suportada</td>
+                  <td>Menor penalidade que V-Sync tradicional; combinado com limite de FPS adequado mantém latência baixa</td>
+                </tr>
+                <tr>
+                  <td><strong>NVIDIA Reflex / AMD Anti-Lag</strong></td>
+                  <td>Sincroniza fila CPU-GPU para reduzir acúmulo de quadros prontos na fila</td>
+                  <td>Reduz a latência do sistema, especialmente quando a GPU está em 99% de uso</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-upscaling-fg">
+          <h2>3. Impacto de Upscaling e Frame Generation (FG)</h2>
+          <ul class="tech-list">
+            <li><strong>Upscaling (DLSS / FSR / XeSS):</strong> Renderiza em resolução interna menor e reconstrói para a resolução alvo. Em geral aumenta o FPS base real e reduz o tempo de renderização da GPU, melhorando latência e fluidez.</li>
+            <li><strong>Frame Generation (geração de quadros):</strong> Insere quadros intermediários sintetizados entre quadros renderizados pela CPU/GPU. Aumenta muito o FPS exibido e a sensação visual de suavidade, mas o novo quadro depende de quadros base anteriores e adiciona custo de processamento/buffering — portanto, a latência de resposta do comando costuma ficar acima da de um jogo nativo no mesmo FPS exibido (especialmente se o FPS base real estiver baixo).</li>
+          </ul>
+        </section>
+
+        <section id="sec-sim-latencia">
+          <h2>4. Simulador Interativo de Latência, VRR e Frame Generation</h2>
+          <p>
+            Ajuste o FPS base renderizado, o modo de sincronia/latência (VRR + Reflex/Anti-Lag ou V-Sync puro) e o uso de Frame Generation para estimar FPS exibido, latência aproximada do sistema e sensação de resposta.
+          </p>
+
+          <div class="lat-panel">
+            <div class="lat-controls">
+              <div class="lat-field">
+                <label for="lat-base-fps">
+                  <span>FPS Base Renderizado (Real)</span>
+                  <span id="lat-base-val">75 FPS</span>
+                </label>
+                <input id="lat-base-fps" type="range" min="35" max="180" step="5" value="75">
+              </div>
+
+              <div class="lat-field">
+                <label for="lat-sync"><span>Sincronia e Redução de Fila</span></label>
+                <select id="lat-sync">
+                  <option value="vrr-reflex" selected>VRR + Reflex / Anti-Lag</option>
+                  <option value="vrr-only">VRR (Sem Reflex / Anti-Lag)</option>
+                  <option value="vsync">V-Sync Clássico (GPU 99%)</option>
+                </select>
+              </div>
+
+              <div class="lat-field">
+                <label for="lat-fg"><span>Frame Generation (FG)</span></label>
+                <select id="lat-fg">
+                  <option value="off" selected>Desativado</option>
+                  <option value="2x">Ativado (2x Quadros Exibidos)</option>
+                </select>
+              </div>
+
+              <div class="lat-field">
+                <label for="lat-hz"><span>Taxa do Monitor</span></label>
+                <select id="lat-hz">
+                  <option value="60">60 Hz</option>
+                  <option value="144" selected>144 Hz</option>
+                  <option value="240">240 Hz</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lat-actions">
+              <button type="button" class="btn-primary-red" id="lat-cmd-comp">Perfil: Competitivo Baixa Latência</button>
+              <button type="button" class="btn-ghost" id="lat-cmd-fg-low">Testar FG com FPS Base Baixo (40 FPS)</button>
+              <button type="button" class="btn-ghost" id="lat-cmd-reset">Resetar</button>
+            </div>
+
+            <div id="lat-metrics" class="lat-metrics" aria-live="polite"></div>
+            <div id="lat-diag" class="lat-diag" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section id="sec-perfis">
+          <h2>5. Como Ajustar por Estilo de Jogo</h2>
+          <div class="mode-box">
+            <div class="mode-tabs" id="mode-tabs">
+              <button type="button" class="mode-tab is-active" data-md="competitive">Competitivo / Shooter</button>
+              <button type="button" class="mode-tab" data-md="singleplayer">Campanha / Mundo Aberto</button>
+              <button type="button" class="mode-tab" data-md="low-base">FPS Base Baixo (&lt; 50 FPS)</button>
+            </div>
+            <div id="mode-output" class="mode-output" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section id="sec-raiox">
+          <h2>6. Mitos vs. Realidade em Latência e Frame Generation</h2>
+          <div id="xray-container" class="xray-list"></div>
+        </section>
+
+        <section id="sec-quiz">
+          <h2>7. Quiz Prático</h2>
+          <div id="quiz-container" class="quiz-box"></div>
+        </section>
+
+        <section id="sec-referencias">
+          <h2>8. Referências Técnicas &amp; Aprofundamento</h2>
+          <div id="references-container" class="ref-grid"></div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="editorial-footer">
+      <p>Desenvolvido por hackdiario para fins de Aprendizado Prático e Interativo. &copy; 2026 — Todos os direitos reservados.</p>
+    </footer>
+  </div>
+
+  <script src="./assets/scripts/main.js"></script>
+</body>
+</html>

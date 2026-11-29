@@ -85,7 +85,7 @@
     "titulo": "Latência de Ponta a Ponta, Frametime e Frame Generation",
     "resumo": "Input lag, pipeline de renderização, V-Sync, G-Sync/FreeSync, Reflex/Anti-Lag e impacto de upscaling/FG.",
     "categoria": "Performance & Input",
-    "status": "Em breve",
+    "status": "Publicada",
     "slug": "latencia-sistema-reflex-e-frames",
     "tags": ["Latência", "Frametime", "VRR", "Frame Gen"]
   },

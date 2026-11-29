@@ -1,0 +1,92 @@
+{
+  "modes": {
+    "competitive": {
+      "title": "Jogos Competitivos e de Resposta Rápida",
+      "detail": "Priorize FPS base alto e estável, latência mínima e consistência de frametime. Upscaling moderado pode ajudar se a GPU limitar; Frame Generation costuma ser evitado em cenários competitivos pela latência adicional e artefatos em movimento rápido."
+    },
+    "singleplayer": {
+      "title": "Jogos de Campanha e Mundo Aberto em Alta Resolução",
+      "detail": "Com um bom FPS base inicial (ex.: 60+ FPS reais), upscaling e Frame Generation podem elevar bastante a fluidez percebida em monitores de alta taxa de atualização, mantendo resposta aceitável para o gênero."
+    },
+    "low-base": {
+      "title": "Quando o FPS Base Real Está Baixo (ex.: 35–45 FPS)",
+      "detail": "Ativar Frame Generation sobre um FPS base muito baixo pode deixar o movimento visual mais fluido, mas a latência de entrada continua alta e artefatos visuais tendem a ficar mais evidentes. Primeiro ajuste gráficos/upscaling para elevar o FPS base."
+    }
+  },
+  "xrays": [
+    {
+      "question": "Frame Generation reduz a latência de clique/movimento porque dobra o contador de FPS?",
+      "answer": "Não. O contador de FPS sobe porque há quadros gerados exibidos entre quadros reais, mas a latência de resposta ao comando não cai e costuma aumentar ligeiramente em relação ao mesmo FPS base."
+    },
+    {
+      "question": "V-Sync ligado com GPU em 99% e sem Reflex/Anti-Lag tem a mesma latência que VRR bem ajustado?",
+      "answer": "Não. Em V-Sync tradicional com GPU saturada, a fila de quadros pode acumular e elevar a latência perceptivelmente."
+    },
+    {
+      "question": "A latência do sistema depende só do jogo?",
+      "answer": "Não. Envolve periférico, CPU/fila de renderização, GPU, sincronização de exibição e tempo de resposta/processamento do monitor ou TV."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "prompt": "Qual é o efeito principal de tecnologias como NVIDIA Reflex / AMD Anti-Lag na latência do sistema?",
+      "options": [
+        "Reduzir o acúmulo na fila de renderização entre CPU e GPU para diminuir a latência de resposta",
+        "Aumentar a capacidade de armazenamento do SSD",
+        "Substituir a placa de vídeo por um cabo DisplayPort"
+      ],
+      "correct": 0,
+      "explanation": "Elas sincronizam melhor a submissão de trabalho da CPU para a GPU, evitando filas longas que aumentam a latência."
+    },
+    {
+      "id": "q2",
+      "prompt": "O que acontece com a latência de entrada ao ativar Frame Generation sobre um FPS base real baixo?",
+      "options": [
+        "O FPS exibido sobe, mas a latência de resposta continua elevada/ligeiramente maior pela geração e fila de quadros",
+        "A latência cai automaticamente para 1 ms em qualquer monitor de 60 Hz",
+        "A CPU para de calcular física e IA"
+      ],
+      "correct": 0,
+      "explanation": "Frame Generation aumenta a taxa de quadros exibidos, não o ritmo real de novos estados de simulação e entrada."
+    },
+    {
+      "id": "q3",
+      "prompt": "Qual relação existe entre FPS base renderizado e frametime de um quadro real?",
+      "options": [
+        "Frametime (ms) é aproximadamente 1000 dividido pelo FPS",
+        "Frametime é sempre fixo em 50 ms independentemente do FPS",
+        "Frametime mede apenas a temperatura da RAM"
+      ],
+      "correct": 0,
+      "explanation": "Cada quadro a 60 FPS leva ~16,7 ms (1000/60); a 120 FPS, ~8,3 ms (1000/120)."
+    }
+  ],
+  "references": [
+    {
+      "category": "Latência e Renderização",
+      "items": [
+        {
+          "title": "NVIDIA — Reflex & System Latency Documentation",
+          "url": "https://www.nvidia.com/en-us/geforce/technologies/reflex/",
+          "note": "Explicação sobre latência do sistema, fila de renderização e medição PC latency."
+        },
+        {
+          "title": "Blur Busters — VRR, G-Sync, FreeSync & Frame Pacing",
+          "url": "https://blurbusters.com/",
+          "note": "Guias técnicos sobre taxa de atualização variável, limites de FPS e fluidez de movimento."
+        }
+      ]
+    },
+    {
+      "category": "Análise e Medição",
+      "items": [
+        {
+          "title": "CapFrameX",
+          "url": "https://www.capframex.com/",
+          "note": "Análise de frametimes, taxa de quadros e consistência em sessões de jogo."
+        }
+      ]
+    }
+  ]
+}
