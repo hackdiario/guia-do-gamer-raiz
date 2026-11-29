@@ -76,7 +76,7 @@
     "titulo": "Airflow, Pressão Positiva/Negativa e Pasta Térmica",
     "resumo": "Fluxo de ar, pressão estática vs CFM, montagem de fans, AIO vs air cooler e hotspot.",
     "categoria": "Energia & Refrigeração",
-    "status": "Em breve",
+    "status": "Publicada",
     "slug": "airflow-pressao-e-termica",
     "tags": ["Airflow", "Thermal", "Pasta Térmica", "Hotspot"]
   },
