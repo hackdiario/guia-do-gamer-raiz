@@ -1,0 +1,82 @@
+{
+  "ergonomics": {
+    "claw": {
+      "title": "Pegada Claw / Híbrida",
+      "detail": "Costuma beneficiar-se de dorso com apoio adequado na base da palma e espaço para ajuste fino dos dedos, favorecendo microajustes ágeis sem perder estabilidade."
+    },
+    "palm": {
+      "title": "Pegada Palm e Uso Prolongado",
+      "detail": "Priorize comprimento e curvatura compatíveis com o apoio total da mão e peso confortável, evitando quinas que pressionem a palma ou forcem o punho."
+    },
+    "keyboard": {
+      "title": "Teclados Hall Effect / Rapid Trigger vs. Mecânicos",
+      "detail": "Switches magnéticos (Hall effect) com Rapid Trigger permitem reset dinâmico ao soltar a tecla; switches mecânicos tradicionais continuam amplamente usados pela variedade tátil, sonora e simplicidade de manutenção."
+    }
+  },
+  "xrays": [
+    {
+      "question": "Aumentar o DPI para 16.000 ou 32.000 melhora automaticamente a mira?",
+      "answer": "Não. Sensibilidades excessivamente altas aumentam microtremores e exigem ajustes finos; 800–1600 DPI combinados à sensibilidade do jogo costumam ser mais práticos e consistentes."
+    },
+    {
+      "question": "Polling rate de 8000 Hz não tem nenhum custo colateral?",
+      "answer": "Tem. Em jogos ou CPUs que não lidam bem com alta taxa de reportes, ou em mouses sem fio com bateria menor, pode elevar uso de CPU ou reduzir autonomia."
+    },
+    {
+      "question": "O mouse mais leve do mundo é obrigatoriamente o melhor para qualquer jogador?",
+      "answer": "Não. Formato adequado à mão/pegada e controle confortável costumam pesar mais na consistência do que perseguir gramas a menos com ergonomia ruim."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "prompt": "Qual é o intervalo máximo teórico entre reportes USB em um polling rate de 1000 Hz?",
+      "options": [
+        "1,0 ms (1000 / 1000)",
+        "10,0 ms",
+        "0,01 ms"
+      ],
+      "correct": 0,
+      "explanation": "Em 1000 Hz ocorrem até 1000 reportes por segundo, correspondendo a um intervalo de 1,0 ms."
+    },
+    {
+      "id": "q2",
+      "prompt": "O que caracteriza o recurso Rapid Trigger em teclados com switches magnéticos / Hall effect?",
+      "options": [
+        "A tecla desativa/reseta assim que o sensor magnético detecta movimento ascendente, sem depender de um ponto fixo único",
+        "A tecla só funciona quando pressionada até o fundo absoluto",
+        "Aumenta o brilho do LED conforme a temperatura ambiente"
+      ],
+      "correct": 0,
+      "explanation": "Rapid Trigger acompanha o deslocamento de subida/descida de forma dinâmica para respostas mais rápidas em repetição/soltura."
+    },
+    {
+      "id": "q3",
+      "prompt": "Qual função o tempo de debounce desempenha em switches mecânicos tradicionais?",
+      "options": [
+        "Ignorar oscilações/repiques elétricos rápidos no contato para evitar múltiplos cliques falsos",
+        "Regular a velocidade de leitura do SSD NVMe",
+        "Controlar a taxa de atualização do monitor"
+      ],
+      "correct": 0,
+      "explanation": "O debounce filtra o 'bounce' mecânico dos contatos metálicos ao fechar/abrir."
+    }
+  ],
+  "references": [
+    {
+      "category": "Testes e Análise de Periféricos",
+      "items": [
+        {
+          "title": "RTINGS — Gaming Mice & Keyboards Reviews",
+          "url": "https://www.rtings.com/mouse",
+          "note": "Medições de latência de clique/movimento, sensor, peso e ergonomia."
+        },
+        {
+          "title": "OptimalGaming / TechPowerUp — Peripheral Reviews",
+          "url": "https://www.techpowerup.com/review/?category=Mice",
+          "note": "Avaliações técnicas de sensores, switches, polling e construção."
+        }
+      ]
+    }
+  ]
+}
