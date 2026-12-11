@@ -1,0 +1,82 @@
+{
+  "isolation": {
+    "ctd-bsod": {
+      "title": "Crash em Jogos (CTD) ou Tela Azul (BSOD)",
+      "detail": "Desative temporariamente overclocks/undervolts, teste a memória (perfil padrão vs. XMP/EXPO e pentes individuais) e verifique Visualizador de Eventos / WHEA para identificar se há erro recorrente de hardware ou driver."
+    },
+    "uv-tune": {
+      "title": "Ajuste Seguro de Undervolt / Curva",
+      "detail": "Aplique reduções graduais e teste tanto cargas pesadas quanto transições de baixa carga/idle. Se houver instabilidade ou WHEA, reduza o offset até obter margem segura."
+    },
+    "power-off": {
+      "title": "Desligamento Repentino ou Tela Preta Sob Carga",
+      "detail": "Verifique temperaturas de CPU/GPU/VRM, cabos de alimentação bem encaixados e estabilidade da entrega de energia em picos de consumo da GPU."
+    }
+  },
+  "xrays": [
+    {
+      "question": "Se um teste de estresse sintético rodar por 10 minutos sem erro, o sistema está 100% livre de instabilidade em jogos?",
+      "answer": "Não. Jogos combinam cargas variáveis de CPU, GPU e RAM, transições rápidas de boost e interações de driver que exigem validação em cenários reais também."
+    },
+    {
+      "question": "Alterar tensão, frequência da RAM e curva da GPU ao mesmo tempo facilita achar a causa de um crash?",
+      "answer": "Não. Mudar várias variáveis simultaneamente mascara qual ajuste causou a falha; isole uma mudança por vez."
+    },
+    {
+      "question": "Mensagens de erro WHEA podem ocorrer mesmo sem tela azul imediata?",
+      "answer": "Sim. Erros corrigidos de hardware podem aparecer nos logs do sistema antes de evoluírem para travamentos ou crashes visíveis."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "prompt": "Qual é a prática mais recomendada ao testar undervolt ou overclock de memória?",
+      "options": [
+        "Alterar apenas um parâmetro por vez e validar com testes e verificação de logs/erros",
+        "Aplicar vários ajustes extremos de uma só vez e ignorar logs do sistema",
+        "Desligar o monitoramento de temperatura durante o teste"
+      ],
+      "correct": 0,
+      "explanation": "Isolar uma variável por vez permite identificar com precisão o limite de estabilidade de cada componente."
+    },
+    {
+      "id": "q2",
+      "prompt": "O que significa quando um undervolt excessivo causa travamento em carga leve ou transição de clock?",
+      "options": [
+        "A tensão ficou insuficiente para sustentar a frequência no ponto da curva em que o núcleo operava",
+        "Que o SSD NVMe atingiu velocidade máxima de leitura",
+        "Que o monitor precisa de um cabo HDMI mais curto"
+      ],
+      "correct": 0,
+      "explanation": "Tensão abaixo do mínimo necessário para o clock/curva atual gera instabilidade elétrica no silício."
+    },
+    {
+      "id": "q3",
+      "prompt": "Qual ferramenta/recurso ajuda a correlacionar falhas do sistema e erros de hardware após um crash?",
+      "options": [
+        "Logs de eventos do sistema (como Visualizador de Eventos / registros de erro de hardware e sensores)",
+        "Apenas o ajuste de brilho do papel de parede",
+        "A tecla Print Screen"
+      ],
+      "correct": 0,
+      "explanation": "Logs do sistema e registros de erro de hardware ajudam a rastrear a origem de falhas e instabilidades."
+    }
+  ],
+  "references": [
+    {
+      "category": "Estresse e Diagnóstico",
+      "items": [
+        {
+          "title": "OCCT — System Stability & Stress Testing",
+          "url": "https://www.ocbase.com/",
+          "note": "Testes de estresse para CPU, memória, GPU e fonte com detecção de erros."
+        },
+        {
+          "title": "HWiNFO64 — Hardware Analysis & Sensor Monitoring",
+          "url": "https://www.hwinfo.com/",
+          "note": "Monitoramento de tensões, clocks, temperaturas, throttles e contadores de erro WHEA."
+        }
+      ]
+    }
+  ]
+}

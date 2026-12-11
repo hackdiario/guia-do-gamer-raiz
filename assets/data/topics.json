@@ -112,7 +112,7 @@
     "titulo": "Rede Gamer: Jitter, Bufferbloat, Packet Loss e DNS",
     "resumo": "Cabeamento Cat5e/Cat6, Wi-Fi 6/6E, QoS/SQM, NAT, rotas ISP e estabilidade em partidas competitivas.",
     "categoria": "Rede & Conectividade",
-    "status": "Publicada",
+    "status": "Em breve",
     "slug": "rede-bufferbloat-jitter-e-rota",
     "tags": ["Jitter", "Bufferbloat", "Packet Loss", "Rede"]
   },
@@ -121,7 +121,7 @@
     "titulo": "Diagnóstico de Instabilidade, Crash e Estresse",
     "resumo": "Testes de estresse (CPU/GPU/RAM), logs de evento, undervolt/curva de tensão e isolamento de falha.",
     "categoria": "Diagnóstico & Setup",
-    "status": "Em breve",
+    "status": "Publicada",
     "slug": "diagnostico-travamentos-bsod-e-estabilidade",
     "tags": ["Estresse", "Undervolt", "Crash", "Diagnóstico"]
   }
