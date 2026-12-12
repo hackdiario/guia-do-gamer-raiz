@@ -78,14 +78,20 @@ async function callGeminiProvider({ apiKey, model, systemInstruction, messages }
     }
   });
 
-  const contents = messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }]
-  }));
+  const normalized = [];
+  for (const m of messages) {
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    const last = normalized[normalized.length - 1];
+    if (last && last.role === role) {
+      last.parts[0].text += `\n\n${m.content}`;
+    } else {
+      normalized.push({ role, parts: [{ text: m.content }] });
+    }
+  }
 
   const response = await ai.models.generateContent({
     model,
-    contents,
+    contents: normalized,
     config: {
       systemInstruction
     }
