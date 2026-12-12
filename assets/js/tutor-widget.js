@@ -12,20 +12,19 @@
   const PROVIDER_PRESETS = {
     gemini: {
       label: "Google Gemini",
-      defaultModel: STATIC_MODE ? "gemini-2.5-flash" : "gemini-4-hydrogen",
+      defaultModel: STATIC_MODE ? "gemini-3.5-flash-lite" : "gemini-4-hydrogen",
       models: STATIC_MODE
         ? [
-            { value: "gemini-2.5-flash", label: "gemini-2.5-flash (Recomendado)" },
-            { value: "gemini-2.5-pro", label: "gemini-2.5-pro" },
-            { value: "gemini-2.0-flash-lite", label: "gemini-2.0-flash-lite" }
+            { value: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Recomendado)" },
+            { value: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Flash)" },
+            { value: "gemini-4-neon", label: "gemini-4-neon (Pro)" }
           ]
         : [
             { value: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Padrão)" },
             { value: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Rápido)" },
-            { value: "gemini-2.5-flash", label: "gemini-2.5-flash (Conta Google AI)" },
-            { value: "gemini-2.5-pro", label: "gemini-2.5-pro (Conta Google AI)" }
+            { value: "gemini-4-neon", label: "gemini-4-neon (Pro)" }
           ],
-      placeholder: "AIza..."
+      placeholder: "AIza... ou AQ..."
     },
     openai: {
       label: "OpenAI",
@@ -48,11 +47,11 @@
     },
     openrouter: {
       label: "OpenRouter",
-      defaultModel: "google/gemini-2.5-flash",
+      defaultModel: "openai/gpt-4o-mini",
       models: [
-        { value: "google/gemini-2.5-flash", label: "google/gemini-2.5-flash" },
         { value: "openai/gpt-4o-mini", label: "openai/gpt-4o-mini" },
-        { value: "anthropic/claude-3.5-sonnet", label: "anthropic/claude-3.5-sonnet" }
+        { value: "anthropic/claude-3.5-sonnet", label: "anthropic/claude-3.5-sonnet" },
+        { value: "meta-llama/llama-3.3-70b-instruct", label: "meta-llama/llama-3.3-70b-instruct" }
       ],
       placeholder: "sk-or-..."
     }
@@ -93,8 +92,11 @@
       let model = typeof parsed.model === "string" && parsed.model.trim()
         ? parsed.model.trim()
         : PROVIDER_PRESETS[provider].defaultModel;
+      if (provider === "gemini" && ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash-lite", "gemini-2.0-flash"].includes(model)) {
+        model = PROVIDER_PRESETS.gemini.defaultModel;
+      }
       if (STATIC_MODE && provider === "gemini" && model === "gemini-4-hydrogen") {
-        model = "gemini-2.5-flash";
+        model = "gemini-3.5-flash-lite";
       }
       return {
         provider,
@@ -302,9 +304,9 @@
     if (status === 429 || /RESOURCE_EXHAUSTED|rate limit|quota/i.test(rawMsg)) {
       return "Limite de requisições ou cota excedida na sua conta deste provedor.";
     }
-    if (status === 404 || /NOT_FOUND|model.*not.*found/i.test(rawMsg)) {
+    if (status === 404 || /NOT_FOUND|model.*not.*found|no longer available/i.test(rawMsg)) {
       return provider === "gemini"
-        ? "Modelo não encontrado para esta chave. Abra as configurações e selecione 'gemini-2.5-flash'."
+        ? "Modelo indisponível ou descontinuado para esta chave. Abra as configurações e selecione 'gemini-3.5-flash-lite'."
         : "Modelo não encontrado ou indisponível para a sua conta.";
     }
     return rawMsg ? `Falha no provedor: ${rawMsg.slice(0, 220)}` : `Erro HTTP ${status} ao consultar o provedor.`;
@@ -314,7 +316,10 @@
     const systemInstruction = buildSystemInstructionClient(context);
 
     if (provider === "gemini") {
-      const effectiveModel = model === "gemini-4-hydrogen" ? "gemini-2.5-flash" : model;
+      const deprecated = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash-lite", "gemini-2.0-flash"];
+      const effectiveModel = deprecated.includes(model) || (STATIC_MODE && model === "gemini-4-hydrogen")
+        ? "gemini-3.5-flash-lite"
+        : model;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(effectiveModel)}:generateContent`;
 
       const contents = [];
@@ -513,7 +518,7 @@
 
         <div class="ggr-tutor-field">
           <label for="ggr-cfg-model-custom">Ou digite outro modelo (opcional)</label>
-          <input id="ggr-cfg-model-custom" type="text" placeholder="Ex: gemini-2.5-flash ou gpt-4o-mini" autocomplete="off">
+          <input id="ggr-cfg-model-custom" type="text" placeholder="Ex: gemini-3.5-flash-lite ou gpt-4o-mini" autocomplete="off">
         </div>
 
         <div class="ggr-tutor-field">

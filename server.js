@@ -26,7 +26,7 @@ const ALLOWED_PROVIDERS = {
   },
   openrouter: {
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-    defaultModel: 'google/gemini-2.5-flash'
+    defaultModel: 'openai/gpt-4o-mini'
   }
 };
 
