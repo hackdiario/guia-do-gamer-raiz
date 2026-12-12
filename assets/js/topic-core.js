@@ -687,6 +687,24 @@
     sections.forEach((sec) => observer.observe(sec));
   }
 
+  function injectTutorWidget() {
+    if (!document.querySelector('link[href$="tutor-widget.css"]')) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "../../assets/css/tutor-widget.css";
+      document.head.appendChild(link);
+    }
+    if (!document.querySelector('script[src$="tutor-widget.js"]')) {
+      const script = document.createElement("script");
+      script.src = "../../assets/js/tutor-widget.js";
+      document.body
+        ? document.body.appendChild(script)
+        : document.addEventListener("DOMContentLoaded", () => document.body.appendChild(script));
+    }
+  }
+
+  injectTutorWidget();
+
   window.GGRTopicCore = {
     TOPICS_CATALOG,
     getCurrentSlug,

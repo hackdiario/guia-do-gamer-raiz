@@ -168,6 +168,7 @@
       state.topics = FALLBACK_TOPICS;
     }
     state.progress = readProgress();
+    window.GGRTopicsList = state.topics;
   }
 
   function normalizeText(str) {

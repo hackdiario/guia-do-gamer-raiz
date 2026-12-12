@@ -1,5 +1,8 @@
 {
   "name": "guia-do-gamer-raiz",
   "description": "Não dependa mais de ninguém para escolher ou montar seu setup. Um catálogo interativo que ensina a base técnica de PCs e consoles na prática para você se virar sozinho.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
