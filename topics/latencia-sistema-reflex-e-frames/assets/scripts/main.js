@@ -92,30 +92,6 @@
     ]
   };
 
-  let data = FALLBACK_CONTENT;
-
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
   function initLatencySim() {
     const baseEl = document.getElementById("lat-base-fps");
     const syncEl = document.getElementById("lat-sync");
@@ -125,12 +101,42 @@
     const baseVal = document.getElementById("lat-base-val");
     const metricsEl = document.getElementById("lat-metrics");
     const diagEl = document.getElementById("lat-diag");
+    const arenaBadge = document.getElementById("lat-arena-badge");
+    const pipeTotalLabel = document.getElementById("pipe-total-label");
+    const segIo = document.getElementById("seg-io");
+    const segQueue = document.getElementById("seg-queue");
+    const segGpu = document.getElementById("seg-gpu");
+    const segFg = document.getElementById("seg-fg");
+    const canvas = document.getElementById("lat-arena-canvas");
 
     const btnComp = document.getElementById("lat-cmd-comp");
     const btnFgLow = document.getElementById("lat-cmd-fg-low");
+    const btnVsync = document.getElementById("lat-cmd-vsync");
     const btnReset = document.getElementById("lat-cmd-reset");
 
-    if (!baseEl || !metricsEl) return;
+    if (!baseEl || !metricsEl || !canvas) return;
+
+    let simDelayMs = 24;
+    let pointerActive = false;
+    let rawPos = { x: 380, y: 105 };
+    const posHistory = [];
+
+    canvas.addEventListener("pointermove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      rawPos = {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+      pointerActive = true;
+      posHistory.push({ x: rawPos.x, y: rawPos.y, t: performance.now() });
+      if (posHistory.length > 180) posHistory.shift();
+    });
+
+    canvas.addEventListener("pointerleave", () => {
+      pointerActive = false;
+    });
 
     function update() {
       const baseFps = Number(baseEl.value);
@@ -143,45 +149,144 @@
       const displayedFps = fg === "2x" ? Math.min(hz * 2, baseFps * 2) : baseFps;
       const baseFrametimeMs = 1000 / baseFps;
 
-      // Estimativa ilustrativa de latência de renderização/fila + periférico/scanout (~12 ms base de I/O e tela)
-      let queueFactor = 1.15;
-      if (sync === "vrr-reflex") queueFactor = 0.85;
-      else if (sync === "vsync") queueFactor = baseFps < hz ? 1.55 : 1.25;
+      // Breakdown in ms
+      const ioAndScanoutMs = Math.round(4 + (1000 / hz) * 0.55);
+      const gpuRenderMs = baseFrametimeMs;
+      let queueMs = 0;
+      if (sync === "vrr-reflex") queueMs = 2;
+      else if (sync === "vrr-only") queueMs = Math.round(baseFrametimeMs * 0.45);
+      else queueMs = Math.round(baseFrametimeMs * (baseFps < hz ? 1.25 : 0.95));
 
-      const fgOverheadMs = fg === "2x" ? Math.max(6, baseFrametimeMs * 0.35) : 0;
-      const estLatencyMs = Math.round(12 + baseFrametimeMs * queueFactor + fgOverheadMs);
+      const fgOverheadMs = fg === "2x" ? Math.max(7, Math.round(baseFrametimeMs * 0.45)) : 0;
+      const estLatencyMs = Math.round(ioAndScanoutMs + queueMs + gpuRenderMs + fgOverheadMs);
+      simDelayMs = estLatencyMs;
+
       const highLat = estLatencyMs >= 45;
+
+      // Pipeline bar percentages
+      const total = Math.max(1, estLatencyMs);
+      segIo.style.width = `${Math.round((ioAndScanoutMs / total) * 100)}%`;
+      segIo.textContent = `${ioAndScanoutMs}ms`;
+      segQueue.style.width = `${Math.max(4, Math.round((queueMs / total) * 100))}%`;
+      segQueue.textContent = queueMs >= 4 ? `Fila ${queueMs}ms` : "";
+      segGpu.style.width = `${Math.round((gpuRenderMs / total) * 100)}%`;
+      segGpu.textContent = `Render ${gpuRenderMs.toFixed(0)}ms`;
+      segFg.style.width = `${Math.round((fgOverheadMs / total) * 100)}%`;
+      segFg.textContent = fgOverheadMs > 0 ? `+FG ${fgOverheadMs}ms` : "";
+
+      if (pipeTotalLabel) pipeTotalLabel.textContent = `Total: ~${estLatencyMs} ms`;
+      if (arenaBadge) arenaBadge.textContent = `Atraso visual simulado: ~${estLatencyMs} ms (exagerado 2.2x na arena para percepção tátil)`;
 
       metricsEl.innerHTML = `
         <div class="metric-card">
           <span class="metric-label">FPS Base / FPS Exibido</span>
           <span class="metric-val">${baseFps} / ${displayedFps} FPS</span>
-          <span class="metric-sub">Frametime base: ${baseFrametimeMs.toFixed(1)} ms</span>
+          <span class="metric-sub">Frametime real: ${baseFrametimeMs.toFixed(1)} ms</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Latência Estimada do Sistema</span>
+          <span class="metric-label">Latência Total do Sistema</span>
           <span class="metric-val ${highLat ? "is-warn" : ""}">~${estLatencyMs} ms</span>
-          <span class="metric-sub">${highLat ? "Resposta mais lenta em ação rápida" : "Resposta ágil para o cenário"}</span>
+          <span class="metric-sub">${highLat ? "Arrasto perceptível na mira" : "Resposta direta e ágil"}</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Sincronia / Fila</span>
-          <span class="metric-val ${sync === "vsync" ? "is-warn" : ""}">${sync.toUpperCase()}</span>
-          <span class="metric-sub">Display: ${hz} Hz</span>
+          <span class="metric-label">Sincronia &amp; Fila CPU-GPU</span>
+          <span class="metric-val ${sync === "vsync" ? "is-warn" : ""}">${sync === "vrr-reflex" ? "VRR + Reflex" : sync === "vrr-only" ? "VRR Sem Reflex" : "V-Sync 99%"}</span>
+          <span class="metric-sub">Fila estimada: +${queueMs} ms · ${hz} Hz</span>
         </div>
         <div class="metric-card">
           <span class="metric-label">Frame Generation</span>
-          <span class="metric-val">${fg === "2x" ? "2x Ativo" : "Desativado"}</span>
-          <span class="metric-sub">${fg === "2x" ? `Overhead estimado: +${fgOverheadMs.toFixed(0)} ms` : "Apenas quadros renderizados"}</span>
+          <span class="metric-val ${fg === "2x" && baseFps < 55 ? "is-warn" : ""}">${fg === "2x" ? "2x Ativo" : "Desativado"}</span>
+          <span class="metric-sub">${fg === "2x" ? `Custo adicional de buffer: +${fgOverheadMs} ms` : "Sem quadros sintéticos"}</span>
         </div>
       `;
 
       let note = "Latência e taxa de quadros equilibradas.";
       if (fg === "2x" && baseFps < 55) {
-        note = "FPS base baixo com Frame Generation ativo: a imagem ganha fluidez visual, mas a latência de comando permanece alta.";
-      } else if (sync === "vsync" && baseFps < hz) {
-        note = "V-Sync sem redução de fila sob FPS abaixo do refresh pode elevar a latência; avalie VRR com Reflex/Anti-Lag.";
+        note = "Armadilha clássica: o contador exibe quase o dobro de FPS, mas a mira responde com peso de ~" + estLatencyMs + " ms porque o FPS base real está baixo.";
+      } else if (sync === "vsync") {
+        note = "V-Sync tradicional com GPU saturada acumula quadros na fila; ative VRR + Reflex/Anti-Lag com trava ~3 FPS abaixo dos Hz do monitor.";
+      } else if (sync === "vrr-reflex" && baseFps >= 120) {
+        note = "Cenário competitivo ideal: frametime curto, fila enxuta via Reflex/Anti-Lag e painel rápido.";
       }
       diagEl.innerHTML = `<strong>Leitura prática:</strong> ${note}`;
+    }
+
+    function drawArena(now) {
+      const ctx = canvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Auto figure-8 orbit when pointer is outside arena so user still sees the lag separation live
+      if (!pointerActive) {
+        const t = now * 0.0024;
+        rawPos = {
+          x: w * 0.5 + Math.cos(t) * 230,
+          y: h * 0.5 + Math.sin(t * 2) * 58
+        };
+        posHistory.push({ x: rawPos.x, y: rawPos.y, t: now });
+        if (posHistory.length > 180) posHistory.shift();
+      }
+
+      // Apply 2.2x perceptual exaggeration on screen so 20ms vs 85ms difference is immediately clear visually
+      const targetTime = now - simDelayMs * 2.2;
+      let delayedPos = posHistory[0] || rawPos;
+      for (let i = posHistory.length - 1; i >= 0; i -= 1) {
+        if (posHistory[i].t <= targetTime) {
+          delayedPos = posHistory[i];
+          break;
+        }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle crosshair grid
+      ctx.strokeStyle = c.borderColor;
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < w; gx += 80) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 35; gy < h; gy += 70) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Line linking real input to delayed rendered reticle
+      ctx.strokeStyle = c.accentRed;
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rawPos.x, rawPos.y);
+      ctx.lineTo(delayedPos.x, delayedPos.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Delayed PC rendered reticle (Red)
+      ctx.strokeStyle = c.accentRed;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(delayedPos.x, delayedPos.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = c.accentRed;
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(`MIRA NA TELA (~${simDelayMs} ms)`, Math.min(w - 155, delayedPos.x + 18), Math.max(16, delayedPos.y + 4));
+
+      // Instant hardware cursor (Primary)
+      ctx.fillStyle = c.textPrimary;
+      ctx.beginPath();
+      ctx.arc(rawPos.x, rawPos.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "10px monospace";
+      ctx.fillText("INPUT FÍSICO (0 ms)", Math.min(w - 130, rawPos.x + 12), Math.max(16, rawPos.y - 10));
+
+      requestAnimationFrame(drawArena);
     }
 
     [baseEl, syncEl, fgEl, hzEl].forEach((el) => {
@@ -190,10 +295,10 @@
     });
 
     btnComp?.addEventListener("click", () => {
-      baseEl.value = "140";
+      baseEl.value = "145";
       syncEl.value = "vrr-reflex";
       fgEl.value = "off";
-      hzEl.value = "144";
+      hzEl.value = "240";
       update();
     });
 
@@ -202,6 +307,14 @@
       syncEl.value = "vrr-only";
       fgEl.value = "2x";
       hzEl.value = "144";
+      update();
+    });
+
+    btnVsync?.addEventListener("click", () => {
+      baseEl.value = "55";
+      syncEl.value = "vsync";
+      fgEl.value = "off";
+      hzEl.value = "60";
       update();
     });
 
@@ -214,18 +327,19 @@
     });
 
     update();
+    requestAnimationFrame(drawArena);
   }
 
-  function initModes() {
+  function initModes(data) {
     const tabsEl = document.getElementById("mode-tabs");
     const outEl = document.getElementById("mode-output");
     if (!tabsEl || !outEl) return;
 
     function selectMode(key) {
-      const item = data.modes[key];
+      const item = data.modes?.[key] || FALLBACK_CONTENT.modes[key];
       if (!item) return;
 
-      tabsEl.querySelectorAll(".mode-tab").forEach((t) => {
+      tabsEl.querySelectorAll(".tab-btn").forEach((t) => {
         t.classList.toggle("is-active", t.dataset.md === key);
       });
 
@@ -233,7 +347,7 @@
     }
 
     tabsEl.addEventListener("click", (e) => {
-      const tab = e.target.closest(".mode-tab");
+      const tab = e.target.closest(".tab-btn");
       if (!tab) return;
       selectMode(tab.dataset.md);
     });
@@ -241,162 +355,32 @@
     selectMode("competitive");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
     initLatencySim();
-    initModes();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    initModes(data);
+
+    core.mountTopicShell({
+      slug: "latencia-sistema-reflex-e-frames",
+      checklist: {
+        badge: "OTIMIZAÇÃO DE INPUT LAG",
+        heading: "Checklist de Baixa Latência no Setup",
+        items: [
+          { id: "lat-vrr", title: "VRR + Limite ~3 FPS Abaixo do Monitor", detail: "Ex.: limitar em 141 FPS em tela de 144 Hz mantém VRR ativo sem bater na parede do V-Sync." },
+          { id: "lat-reflex", title: "NVIDIA Reflex / AMD Anti-Lag Ligado", detail: "Evita fila de quadros acumulada quando a placa de vídeo bate 99% de uso." },
+          { id: "lat-fg", title: "Frame Generation só com Base >= 60 FPS", detail: "Não use FG para tentar salvar jogos rodando a 30–40 FPS reais, especialmente com mouse." },
+          { id: "lat-tv", title: "Modo Jogo na TV / Overdrive Correto", detail: "Desabilita pós-processamento pesado de imagem no display." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "latencia-sistema-reflex-e-frames");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

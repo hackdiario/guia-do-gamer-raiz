@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>01 — Anatomia da Placa-Mãe e Chipsets | guia-do-gamer-raiz</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/topic-base.css">
   <script>
     (function() {
       const savedTheme = localStorage.getItem('ggr-theme') ||
@@ -13,696 +14,61 @@
     })();
   </script>
   <style>
-    .topic-layout {
-      display: grid;
-      grid-template-columns: 210px 1fr;
-      gap: 2.25rem;
-      align-items: start;
-      padding: 1.25rem 0 3rem;
-    }
-
-    .anchor-nav {
-      position: sticky;
-      top: 1.5rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .anchor-nav-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .anchor-nav ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .anchor-nav a {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      text-decoration: none;
-      display: block;
-      padding: 0.2rem 0.35rem;
-      border-left: 2px solid transparent;
-      transition: all var(--transition-fast);
-    }
-
-    .anchor-nav a:hover,
-    .anchor-nav a.is-active {
-      color: var(--accent-red);
-      border-left-color: var(--accent-red);
-      background-color: var(--bg-subtle);
-    }
-
-    .topic-main section {
-      margin-bottom: 3rem;
-      scroll-margin-top: 1.5rem;
-    }
-
-    .topic-main h2 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 0.85rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    .topic-main h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin: 1.35rem 0 0.5rem;
-    }
-
-    .topic-main p {
-      margin-bottom: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .tech-list {
-      margin: 0.75rem 0 1.25rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .tech-list li {
-      color: var(--text-secondary);
-    }
-
-    .tech-list strong {
-      color: var(--text-primary);
-    }
-
-    .spec-table-wrap {
-      overflow-x: auto;
-      margin: 1.25rem 0;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-    }
-
-    .spec-table th,
-    .spec-table td {
-      padding: 0.7rem 0.85rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border-color);
-      vertical-align: top;
-    }
-
-    .spec-table th {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .spec-table td {
-      color: var(--text-secondary);
-    }
-
-    .spec-table td strong {
-      color: var(--text-primary);
-    }
-
-    /* Diagramas Interativos */
-    .diagram-panel {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .diagram-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .mobo-grid {
-      display: grid;
-      grid-template-columns: 1.25fr 0.85fr;
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-
-    .mobo-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-subtle);
-    }
-
-    .mobo-zone {
-      cursor: pointer;
-      transition: fill var(--transition-fast), stroke var(--transition-fast), opacity var(--transition-fast);
-    }
-
-    .mobo-zone:hover,
-    .mobo-zone.is-selected {
-      stroke: var(--accent-red);
-      stroke-width: 2.5;
-    }
-
-    .mobo-inspector {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 1rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
-    .inspector-badge {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      border: 1px solid var(--accent-red);
-      padding: 0.15rem 0.45rem;
-      width: fit-content;
-    }
-
-    .inspector-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .inspector-meta {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      border-top: 1px dashed var(--border-color);
-      padding-top: 0.6rem;
-    }
-
-    /* Animação de Fluxo */
-    .flow-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-subtle);
-    }
-
-    .flow-line-power {
-      stroke: var(--accent-red);
-      stroke-width: 2.5;
-      stroke-dasharray: 6 6;
-      fill: none;
-      animation: dashFlow 1.2s linear infinite;
-    }
-
-    .flow-line-data {
-      stroke: var(--text-primary);
-      stroke-width: 2;
-      stroke-dasharray: 5 5;
-      fill: none;
-      animation: dashFlow 1.8s linear infinite;
-    }
-
-    @keyframes dashFlow {
-      to {
-        stroke-dashoffset: -24;
-      }
-    }
-
-    /* Simulador */
-    .sim-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .sim-controls {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .sim-field label {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      margin-bottom: 0.4rem;
-    }
-
-    .sim-field select {
-      width: 100%;
-      padding: 0.6rem;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-    }
-
-    .sim-result {
-      border-top: 2px solid var(--border-strong);
-      padding-top: 1rem;
-      display: grid;
-      gap: 0.6rem;
-    }
-
-    .sim-metric {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      font-size: 0.875rem;
-      padding-bottom: 0.45rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .sim-metric strong {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-    }
-
-    .status-alert {
-      color: var(--accent-red);
-      font-weight: 700;
-    }
-
-    /* Cards Expansíveis (Raio-X Técnico) */
-    .xray-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin: 1.25rem 0;
-    }
-
-    .xray-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .xray-trigger {
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      color: var(--text-primary);
-      padding: 0.9rem 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    .xray-trigger:hover {
-      background-color: var(--bg-subtle);
-    }
-
-    .xray-indicator {
-      font-family: var(--font-mono);
-      color: var(--accent-red);
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    .xray-body {
-      display: none;
-      padding: 0 1rem 1rem;
-      border-top: 1px solid var(--border-color);
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .xray-card.is-open .xray-body {
-      display: block;
-      padding-top: 0.85rem;
-    }
-
-    /* Quiz */
-    .quiz-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .quiz-question {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .quiz-q-title {
-      font-weight: 700;
-      margin-bottom: 0.65rem;
-      font-size: 0.95rem;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .quiz-option-btn {
-      text-align: left;
-      padding: 0.6rem 0.8rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .quiz-option-btn:hover:not(:disabled) {
-      border-color: var(--accent-red);
-    }
-
-    .quiz-option-btn.is-correct {
-      border-color: var(--border-strong);
-      background-color: var(--bg-subtle);
-      font-weight: 700;
-    }
-
-    .quiz-option-btn.is-wrong {
-      border-color: var(--accent-red);
-      color: var(--accent-red);
-    }
-
-    .quiz-feedback {
-      margin-top: 0.6rem;
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      padding: 0.6rem 0.75rem;
-      background-color: var(--bg-subtle);
-      border-left: 2px solid var(--accent-red);
-    }
-
-    .btn-primary-red {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.65rem 1.1rem;
-      background-color: var(--accent-red);
-      color: var(--text-on-accent);
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-primary-red:hover {
-      background-color: var(--accent-red-hover);
-    }
-
-    .quiz-score {
-      margin-top: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-
-    /* Referências */
-    .ref-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .ref-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .ref-card h3 {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 0.65rem;
-    }
-
-    .ref-card ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      font-size: 0.85rem;
-    }
-
-    .ref-card a {
-      color: var(--text-primary);
-      font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .ref-card a:hover {
-      color: var(--accent-red);
-      border-bottom-color: var(--accent-red);
-    }
-
-    .ref-card span {
-      display: block;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      margin-top: 0.15rem;
-    }
-
-    .lab-panel {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .lab-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 1.25rem;
-      align-items: start;
-    }
-
-    .lab-controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.9rem;
-      margin-bottom: 1rem;
-    }
-
-    .lab-control {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .lab-control label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .lab-control select,
-    .lab-control input[type="range"] {
-      width: 100%;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      padding: 0.45rem;
-    }
-
-    .lab-control input[type="range"] {
-      padding: 0;
-      accent-color: var(--accent-red);
-      cursor: pointer;
-    }
-
-    .lab-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .btn-ghost {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      padding: 0.5rem 0.85rem;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--accent-red);
-    }
-
-    .lab-telemetry {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.65rem;
-      border-top: 2px solid var(--border-strong);
-      padding-top: 1rem;
-    }
-
-    .telemetry-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.65rem 0.75rem;
-    }
-
-    .telemetry-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .telemetry-value {
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      font-weight: 700;
-      margin-top: 0.15rem;
-      display: block;
-    }
-
-    .telemetry-sub {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-secondary);
-      margin-top: 0.15rem;
-      display: block;
-    }
-
-    .is-warn {
-      color: var(--accent-red);
-    }
-
-    .lab-board-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-subtle);
-    }
-
-    .lab-log {
-      margin-top: 0.85rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.7rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-    }
-
-    .lab-log strong {
-      color: var(--text-primary);
-    }
-
-    .lab-chart-box {
-      margin-top: 0.85rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.75rem;
-    }
-
-    .lab-chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      margin-bottom: 0.5rem;
-    }
-
-    .lab-chart-legend {
-      display: flex;
-      gap: 0.85rem;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-
-    .legend-swatch {
-      width: 10px;
-      height: 2px;
-      display: inline-block;
-    }
-
-    .lab-history-svg {
-      width: 100%;
-      height: 115px;
-      display: block;
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-color);
-    }
-
+    .diagram-panel { border: 1px solid var(--border-color); background-color: var(--bg-surface); padding: 1.25rem; margin: 1.25rem 0; }
+    .diagram-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); }
+    .mobo-grid { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 1.25rem; align-items: stretch; }
+    .mobo-svg { width: 100%; height: auto; display: block; border: 1px solid var(--border-color); background-color: var(--bg-subtle); }
+    .mobo-zone { cursor: pointer; transition: fill var(--transition-fast), stroke var(--transition-fast), opacity var(--transition-fast); }
+    .mobo-zone:hover, .mobo-zone.is-selected { stroke: var(--accent-red); stroke-width: 2.5; }
+    .mobo-inspector { border: 1px solid var(--border-color); background-color: var(--bg-page); padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; }
+    .inspector-badge { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; color: var(--accent-red); border: 1px solid var(--accent-red); padding: 0.15rem 0.45rem; width: fit-content; }
+    .inspector-title { font-size: 1.05rem; font-weight: 700; }
+    .inspector-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); border-top: 1px dashed var(--border-color); padding-top: 0.6rem; }
+    .flow-svg { width: 100%; height: auto; display: block; border: 1px solid var(--border-color); background-color: var(--bg-subtle); }
+    .flow-line-power { stroke: var(--accent-red); stroke-width: 2.5; stroke-dasharray: 6 6; fill: none; animation: dashFlow 1.2s linear infinite; }
+    .flow-line-data { stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 5 5; fill: none; animation: dashFlow 1.8s linear infinite; }
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    .sim-box { border: 1px solid var(--border-color); background-color: var(--bg-surface); padding: 1.25rem; margin: 1.25rem 0; }
+    .sim-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+    .sim-field label { display: block; font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.4rem; }
+    .sim-field select { width: 100%; padding: 0.6rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-primary); background-color: var(--bg-page); border: 1px solid var(--border-color); }
+    .sim-result { border-top: 2px solid var(--border-strong); padding-top: 1rem; display: grid; gap: 0.6rem; }
+    .sim-metric { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.875rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--border-color); }
+    .sim-metric strong { font-family: var(--font-mono); font-size: 0.78rem; }
+    .status-alert { color: var(--accent-red); font-weight: 700; }
+    .lab-panel { border: 1px solid var(--border-color); background-color: var(--bg-surface); padding: 1.25rem; margin: 1.25rem 0; }
+    .lab-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 1.25rem; align-items: start; }
+    .lab-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9rem; margin-bottom: 1rem; }
+    .lab-control { display: flex; flex-direction: column; gap: 0.35rem; }
+    .lab-control label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .lab-control select, .lab-control input[type="range"] { width: 100%; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-primary); background-color: var(--bg-page); border: 1px solid var(--border-color); padding: 0.45rem; }
+    .lab-control input[type="range"] { padding: 0; accent-color: var(--accent-red); cursor: pointer; }
+    .lab-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .lab-telemetry { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; border-top: 2px solid var(--border-strong); padding-top: 1rem; }
+    .telemetry-card { border: 1px solid var(--border-color); background-color: var(--bg-page); padding: 0.65rem 0.75rem; }
+    .telemetry-label { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; color: var(--text-muted); display: block; }
+    .telemetry-value { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; margin-top: 0.15rem; display: block; }
+    .telemetry-sub { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-secondary); margin-top: 0.15rem; display: block; }
+    .lab-board-svg { width: 100%; height: auto; display: block; border: 1px solid var(--border-color); background-color: var(--bg-subtle); }
+    .lab-log { margin-top: 0.85rem; border: 1px solid var(--border-color); background-color: var(--bg-page); padding: 0.7rem 0.85rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); }
+    .lab-log strong { color: var(--text-primary); }
+    .lab-chart-box { margin-top: 0.85rem; border: 1px solid var(--border-color); background-color: var(--bg-page); padding: 0.75rem; }
+    .lab-chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .lab-chart-legend { display: flex; gap: 0.85rem; flex-wrap: wrap; }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .legend-swatch { width: 10px; height: 2px; display: inline-block; }
+    .lab-history-svg { width: 100%; height: 115px; display: block; background-color: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .lane-router-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.6rem; margin: 0.85rem 0; }
+    .lane-slot-btn { text-align: left; padding: 0.65rem 0.75rem; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-primary); cursor: pointer; font-family: var(--font-mono); font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+    .lane-slot-btn.is-active { border-color: var(--accent-red); background: var(--bg-subtle); }
+    .lane-slot-sub { font-size: 0.68rem; color: var(--text-secondary); }
+    .lane-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.65rem; margin-top: 0.75rem; }
+    .lane-bar-card { border: 1px solid var(--border-color); background: var(--bg-page); padding: 0.65rem; font-family: var(--font-mono); font-size: 0.72rem; }
+    .lane-track { height: 6px; background: var(--bg-subtle); margin: 0.35rem 0; }
+    .lane-fill { height: 100%; background: var(--text-primary); transition: width 180ms ease; }
+    .lane-fill.is-warn { background: var(--accent-red); }
     @media (max-width: 820px) {
-      .lab-grid,
-      .lab-controls,
-      .lab-telemetry {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 820px) {
-      .topic-layout {
-        grid-template-columns: 1fr;
-      }
-
-      .anchor-nav {
-        position: static;
-      }
-
-      .mobo-grid,
-      .sim-controls {
-        grid-template-columns: 1fr;
-      }
+      .lab-grid, .lab-controls, .lab-telemetry, .mobo-grid, .sim-controls { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -969,6 +335,41 @@
             <li><strong>Pistas da CPU vs. Pistas do Chipset:</strong> O slot principal da GPU e o primeiro slot M.2 costumam falar direto com o CPU para menor latência. Slots extras e portas periféricas dependem do chipset e do link que o interliga ao CPU.</li>
             <li><strong>Compartilhamento de Pistas:</strong> Em algumas placas, popular certos slots M.2 ou placas adicionais divide pistas do slot principal da GPU (ex.: de <code>x16</code> para <code>x8</code>) ou desativa portas SATA específicas. Consulte sempre o diagrama de <em>lane sharing</em> no manual da placa.</li>
           </ul>
+
+          <div class="diagram-panel" id="lane-router-panel">
+            <div class="diagram-header">
+              <span>ROTEADOR INTERATIVO DE PISTAS PCIe / M.2 / SATA</span>
+              <span>CLIQUE NOS DISPOSITIVOS PARA TESTAR CONFLITOS</span>
+            </div>
+            <div class="lane-router-grid" id="lane-devices">
+              <button type="button" class="lane-slot-btn is-active" data-dev="gpu">
+                <span>GPU Slot PCIe_1 (CPU)</span>
+                <span class="lane-slot-sub">Exige até x16 da CPU</span>
+              </button>
+              <button type="button" class="lane-slot-btn is-active" data-dev="m2_1">
+                <span>M.2_1 Primário (CPU)</span>
+                <span class="lane-slot-sub">4 pistas dedicadas Gen4/Gen5</span>
+              </button>
+              <button type="button" class="lane-slot-btn" data-dev="m2_2">
+                <span>M.2_2 Compartilhado (CPU)</span>
+                <span class="lane-slot-sub">Divide pistas com PCIe_1</span>
+              </button>
+              <button type="button" class="lane-slot-btn" data-dev="m2_3">
+                <span>M.2_3 Chipset (PCH)</span>
+                <span class="lane-slot-sub">Pode desativar portas SATA 5/6</span>
+              </button>
+              <button type="button" class="lane-slot-btn" data-dev="capture">
+                <span>Placa de Captura x4 (PCH)</span>
+                <span class="lane-slot-sub">Consome pistas do Chipset</span>
+              </button>
+              <button type="button" class="lane-slot-btn" data-dev="sata56">
+                <span>SSDs/HDDs em SATA 5 e 6</span>
+                <span class="lane-slot-sub">Compartilha barramento com M.2_3</span>
+              </button>
+            </div>
+            <div id="lane-bars" class="lane-bars" aria-live="polite"></div>
+            <div id="lane-status" class="diag-log" aria-live="polite"></div>
+          </div>
         </section>
 
         <section id="sec-ram-checklist">
@@ -1190,6 +591,7 @@
     </footer>
   </div>
 
+  <script src="../../assets/js/topic-core.js"></script>
   <script src="./assets/scripts/main.js"></script>
 </body>
 </html>

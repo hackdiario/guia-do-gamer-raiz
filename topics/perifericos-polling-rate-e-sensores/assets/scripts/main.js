@@ -82,38 +82,161 @@
     ]
   };
 
-  let data = FALLBACK_CONTENT;
+  function initLivePollingPad() {
+    const canvas = document.getElementById("per-poll-canvas");
+    const badge = document.getElementById("poll-live-badge");
+    const resetBtn = document.getElementById("poll-reset-btn");
+    if (!canvas || !badge) return;
 
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
+    const samples = [];
+    const trail = [];
+    let peakHz = 0;
+    let currentHz = 0;
 
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
+    function drawPad() {
+      const ctx = canvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      if (trail.length === 0) {
+        ctx.fillStyle = c.textMuted;
+        ctx.font = "12px monospace";
+        ctx.fillText("Mova o mouse rapidamente aqui dentro para registrar reportes USB reais", 145, h / 2 + 4);
+        return;
+      }
+
+      for (let i = 0; i < trail.length; i += 1) {
+        const pt = trail[i];
+        const ageRatio = i / trail.length;
+        ctx.fillStyle = ageRatio > 0.75 ? c.accentRed : c.textPrimary;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, ageRatio > 0.75 ? 3.2 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    canvas.addEventListener("pointermove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = canvas.width / rect.width;
+      const sy = canvas.height / rect.height;
+
+      const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
+      const list = events.length > 0 ? events : [e];
+
+      list.forEach((ev) => {
+        const t = ev.timeStamp || performance.now();
+        samples.push(t);
+        trail.push({ x: (ev.clientX - rect.left) * sx, y: (ev.clientY - rect.top) * sy });
+      });
+
+      while (samples.length > 1 && samples[samples.length - 1] - samples[0] > 500) {
+        samples.shift();
+      }
+      while (trail.length > 140) trail.shift();
+
+      if (samples.length >= 6) {
+        const spanMs = samples[samples.length - 1] - samples[0];
+        if (spanMs > 30) {
+          currentHz = Math.round(((samples.length - 1) / spanMs) * 1000);
+          if (currentHz > peakHz) peakHz = currentHz;
+          const interval = (1000 / Math.max(1, currentHz)).toFixed(2);
+          badge.textContent = `Atual: ~${currentHz} Hz (${interval} ms) · Pico: ${peakHz} Hz`;
+        }
+      }
+
+      drawPad();
     });
+
+    resetBtn?.addEventListener("click", () => {
+      samples.length = 0;
+      trail.length = 0;
+      peakHz = 0;
+      currentHz = 0;
+      badge.textContent = "Aguardando movimento...";
+      drawPad();
+    });
+
+    document.addEventListener("ggr-theme-change", drawPad);
+    drawPad();
   }
 
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
+  function initRapidTriggerSim() {
+    const depthEl = document.getElementById("key-depth");
+    const depthVal = document.getElementById("key-depth-val");
+    const mechState = document.getElementById("mech-state");
+    const mechFill = document.getElementById("mech-fill");
+    const hallState = document.getElementById("hall-state");
+    const hallFill = document.getElementById("hall-fill");
+
+    if (!depthEl || !mechState || !hallState) return;
+
+    let lastDepth = 0;
+    let mechActive = false;
+    let hallActive = false;
+    let hallPeak = 0;
+    let hallTrough = 4.0;
+
+    function updateKey() {
+      const d = Number(depthEl.value);
+      depthVal.textContent = `${d.toFixed(1)} mm`;
+
+      // Mechanical: actuates >= 2.0, releases <= 1.8
+      if (!mechActive && d >= 2.0) mechActive = true;
+      else if (mechActive && d <= 1.8) mechActive = false;
+
+      // Hall Effect Rapid Trigger:
+      // Actuation threshold 0.4mm; once active, resets if lifted by >= 0.2mm from deepest point;
+      // re-actuates if pressed down >= 0.2mm from shallowest release point while >= 0.4mm.
+      if (d < 0.4) {
+        hallActive = false;
+        hallPeak = d;
+        hallTrough = d;
+      } else if (!hallActive) {
+        if (d >= 0.4 && (d >= hallTrough + 0.2 || lastDepth < 0.4)) {
+          hallActive = true;
+          hallPeak = d;
+        } else if (d < hallTrough) {
+          hallTrough = d;
+        }
+      } else {
+        if (d > hallPeak) hallPeak = d;
+        if (d <= hallPeak - 0.2) {
+          hallActive = false;
+          hallTrough = d;
+        }
+      }
+
+      lastDepth = d;
+      const pct = Math.round((d / 4.0) * 100);
+
+      mechFill.style.width = `${pct}%`;
+      mechFill.classList.toggle("is-active", mechActive);
+      mechState.textContent = mechActive ? "ATIVADA" : "SOLTA";
+      mechState.classList.toggle("is-active", mechActive);
+
+      hallFill.style.width = `${pct}%`;
+      hallFill.classList.toggle("is-active", hallActive);
+      hallState.textContent = hallActive ? "ATIVADA" : "RESETADA (RT)";
+      hallState.classList.toggle("is-active", hallActive);
     }
+
+    depthEl.addEventListener("input", updateKey);
+    updateKey();
   }
 
   function initPerSim() {
     const pollEl = document.getElementById("per-poll");
-    const swEl = document.getElementById("per-switch");
-    const weightEl = document.getElementById("per-weight");
+    const gameEl = document.getElementById("per-game");
     const dpiEl = document.getElementById("per-dpi");
+    const sensEl = document.getElementById("per-sens");
 
-    const weightVal = document.getElementById("per-weight-val");
     const dpiVal = document.getElementById("per-dpi-val");
+    const sensVal = document.getElementById("per-sens-val");
     const metricsEl = document.getElementById("per-metrics");
     const diagEl = document.getElementById("per-diag");
 
@@ -125,60 +248,63 @@
 
     function update() {
       const hz = Number(pollEl.value);
-      const sw = swEl.value;
-      const weight = Number(weightEl.value);
+      const game = gameEl.value;
       const dpi = Number(dpiEl.value);
+      const sens = Number(sensEl.value);
 
-      weightVal.textContent = `${weight} g`;
       dpiVal.textContent = `${dpi} DPI`;
+      sensVal.textContent = sens.toFixed(2);
 
-      const intervalMs = (1000 / hz).toFixed(2);
-      const cpuLoad = hz >= 8000 ? "Alta (8k reportes/s)" : hz >= 4000 ? "Moderada-Alta (4k/s)" : "Baixa / Padrão";
-      const swLabel = sw === "hall" ? "Hall Effect / RT" : sw === "opt" ? "Óptico" : "Mecânico";
-      const weightClass = weight <= 60 ? "Ultralight" : weight <= 78 ? "Leve / Médio" : "Pesado";
+      const yaw = game === "val" ? 0.07 : game === "ow" ? 0.0066 : 0.022;
+      const edpi = Math.round(dpi * sens);
+      const cm360 = (360 / (dpi * sens * yaw)) * 2.54;
+      const intervalMs = (1000 / hz).toFixed(3).replace(/0$/, "");
+      const cpuLoad = hz >= 8000 ? "Alta (8000/s)" : hz >= 4000 ? "Moderada-Alta (4000/s)" : "Baixa (Padrão)";
+
+      const sensProfile = cm360 >= 40 ? "Baixa (Arm Aim / Precisão)" : cm360 >= 25 ? "Equilibrada (Híbrida)" : "Alta (Wrist Aim / Rápida)";
 
       metricsEl.innerHTML = `
         <div class="metric-card">
-          <span class="metric-label">Polling / Intervalo</span>
+          <span class="metric-label">eDPI &amp; Giro Completo (cm/360°)</span>
+          <span class="metric-val">${edpi} eDPI · ${cm360.toFixed(1)} cm / 360°</span>
+          <span class="metric-sub">${sensProfile}</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Intervalo USB / Polling</span>
           <span class="metric-val">${hz} Hz · ${intervalMs} ms</span>
           <span class="metric-sub">Intervalo máximo entre reportes</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Carga de Reportes CPU</span>
+          <span class="metric-label">Carga de Interrupções CPU</span>
           <span class="metric-val ${hz >= 8000 ? "is-warn" : ""}">${cpuLoad}</span>
-          <span class="metric-sub">${hz >= 4000 ? "Verifique estabilidade e bateria" : "Baixo impacto no sistema"}</span>
+          <span class="metric-sub">${hz >= 4000 ? "Drena bateria wireless mais rápido" : "Estável em quase qualquer CPU"}</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Atuação Selecionada</span>
-          <span class="metric-val">${swLabel}</span>
-          <span class="metric-sub">DPI configurado: ${dpi}</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Perfil de Massa</span>
-          <span class="metric-val">${weight} g (${weightClass})</span>
-          <span class="metric-sub">Consistência depende do formato e pegada</span>
+          <span class="metric-label">Resolução do Sensor</span>
+          <span class="metric-val">${dpi} DPI</span>
+          <span class="metric-sub">800–1600 DPI minimiza pixel-skipping</span>
         </div>
       `;
 
-      let note = "Configuração equilibrada para consistência e resposta.";
+      let note = "Sensibilidade e polling rate bem dimensionados para consistência muscular.";
       if (hz >= 8000) {
-        note = "Em 8000 Hz, teste em jogo: se houver stutter ou queda de bateria sem ganho prático, 1000 Hz ou 2000 Hz costuma ser mais equilibrado.";
-      } else if (dpi >= 2400) {
-        note = "DPI elevado exige ajuste proporcional da sensibilidade no jogo para não ficar rápido demais na mira.";
+        note = "Em 8000 Hz, o ganho sobre 2000–4000 Hz é mínimo (<0.3 ms), mas exige CPU forte e portas USB diretas da placa-mãe.";
+      } else if (cm360 < 15) {
+        note = `Com ${cm360.toFixed(1)} cm/360°, pequenos movimentos de punho giram demais a câmera — pode prejudicar microajustes de precisão.`;
       }
       diagEl.innerHTML = `<strong>Leitura prática:</strong> ${note}`;
     }
 
-    [pollEl, swEl, weightEl, dpiEl].forEach((el) => {
+    [pollEl, gameEl, dpiEl, sensEl].forEach((el) => {
       el.addEventListener("input", update);
       el.addEventListener("change", update);
     });
 
     btnComp?.addEventListener("click", () => {
       pollEl.value = "1000";
-      swEl.value = "opt";
-      weightEl.value = "58";
+      gameEl.value = "cs2";
       dpiEl.value = "1600";
+      sensEl.value = "0.55";
       update();
     });
 
@@ -189,25 +315,25 @@
 
     btnReset?.addEventListener("click", () => {
       pollEl.value = "1000";
-      swEl.value = "opt";
-      weightEl.value = "62";
+      gameEl.value = "cs2";
       dpiEl.value = "1600";
+      sensEl.value = "0.80";
       update();
     });
 
     update();
   }
 
-  function initErgoTabs() {
+  function initErgoTabs(data) {
     const tabsEl = document.getElementById("ergo-tabs");
     const outEl = document.getElementById("ergo-output");
     if (!tabsEl || !outEl) return;
 
     function selectErgo(key) {
-      const item = data.ergonomics[key];
+      const item = data.ergonomics?.[key] || FALLBACK_CONTENT.ergonomics[key];
       if (!item) return;
 
-      tabsEl.querySelectorAll(".ergo-tab").forEach((t) => {
+      tabsEl.querySelectorAll(".tab-btn").forEach((t) => {
         t.classList.toggle("is-active", t.dataset.eg === key);
       });
 
@@ -215,7 +341,7 @@
     }
 
     tabsEl.addEventListener("click", (e) => {
-      const tab = e.target.closest(".ergo-tab");
+      const tab = e.target.closest(".tab-btn");
       if (!tab) return;
       selectErgo(tab.dataset.eg);
     });
@@ -223,162 +349,34 @@
     selectErgo("claw");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
+    initLivePollingPad();
+    initRapidTriggerSim();
     initPerSim();
-    initErgoTabs();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    initErgoTabs(data);
+
+    core.mountTopicShell({
+      slug: "perifericos-polling-rate-e-sensores",
+      checklist: {
+        badge: "SETUP DE PERIFÉRICOS",
+        heading: "Checklist de Mouse e Teclado",
+        items: [
+          { id: "per-accel", title: "Desativar Aprimorar Precisão do Ponteiro", detail: "Remover aceleração do Windows garante memória muscular consistente 1:1." },
+          { id: "per-raw", title: "Raw Input Ativado nos Jogos", detail: "Lê diretamente o sensor do mouse sem interferência de filtros do sistema." },
+          { id: "per-dongle", title: "Dongle Wireless Perto do Mousepad", detail: "Usar o adaptador extensor a ~15–20 cm evita interferência 2.4 GHz e perda de pacotes." },
+          { id: "per-lod", title: "Ajustar Lift-Off Distance (LOD) e Skates", detail: "Manter LOD baixo (1 mm) e mousepad limpo garante paradas secas sem arrasto." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "perifericos-polling-rate-e-sensores");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

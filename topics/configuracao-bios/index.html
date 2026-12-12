@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>06 — Configuração de BIOS/UEFI e Primeiro Boot | guia-do-gamer-raiz</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/topic-base.css">
   <script>
     (function() {
       const savedTheme = localStorage.getItem('ggr-theme') ||
@@ -13,155 +14,6 @@
     })();
   </script>
   <style>
-    .topic-layout {
-      display: grid;
-      grid-template-columns: 210px 1fr;
-      gap: 2.25rem;
-      align-items: start;
-      padding: 1.25rem 0 3rem;
-    }
-
-    .anchor-nav {
-      position: sticky;
-      top: 1.5rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .anchor-nav-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .anchor-nav ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .anchor-nav a {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      text-decoration: none;
-      display: block;
-      padding: 0.2rem 0.35rem;
-      border-left: 2px solid transparent;
-      transition: all var(--transition-fast);
-    }
-
-    .anchor-nav a:hover,
-    .anchor-nav a.is-active {
-      color: var(--accent-red);
-      border-left-color: var(--accent-red);
-      background-color: var(--bg-subtle);
-    }
-
-    .topic-main section {
-      margin-bottom: 3rem;
-      scroll-margin-top: 1.5rem;
-    }
-
-    .topic-main h2 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 0.85rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    .topic-main h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin: 1.35rem 0 0.5rem;
-    }
-
-    .topic-main p {
-      margin-bottom: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .tech-list {
-      margin: 0.75rem 0 1.25rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .tech-list li {
-      color: var(--text-secondary);
-    }
-
-    .tech-list strong {
-      color: var(--text-primary);
-    }
-
-    .spec-table-wrap {
-      overflow-x: auto;
-      margin: 1.25rem 0;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-    }
-
-    .spec-table th,
-    .spec-table td {
-      padding: 0.7rem 0.85rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border-color);
-      vertical-align: top;
-    }
-
-    .spec-table th {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .spec-table td {
-      color: var(--text-secondary);
-    }
-
-    .spec-table td strong {
-      color: var(--text-primary);
-    }
-
-    /* Fluxo POST / Debug LEDs */
-    .diagram-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .diagram-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 0.85rem;
-    }
-
     .post-svg {
       width: 100%;
       height: auto;
@@ -179,362 +31,183 @@
     }
 
     @keyframes postDash {
-      to {
-        stroke-dashoffset: -22;
-      }
+      to { stroke-dashoffset: -22; }
     }
 
-    /* Simulador Interativo de UEFI / BIOS */
-    .bios-panel {
-      border: 1px solid var(--border-color);
+    /* Tela UEFI Interativa & Debug LEDs */
+    .uefi-chassis {
+      border: 2px solid var(--border-strong);
       background-color: var(--bg-surface);
-      padding: 1.25rem;
       margin: 1.25rem 0;
     }
 
-    .bios-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.9rem;
-      margin-bottom: 1rem;
-    }
-
-    .bios-field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .bios-field label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .bios-field select {
-      width: 100%;
-      padding: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-    }
-
-    .bios-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .btn-ghost {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      padding: 0.5rem 0.85rem;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--accent-red);
-    }
-
-    .bios-status-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.65rem;
-      border-top: 2px solid var(--border-strong);
-      padding-top: 1rem;
-    }
-
-    .bios-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.7rem 0.8rem;
-    }
-
-    .bios-card-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .bios-card-val {
-      font-family: var(--font-mono);
-      font-size: 0.92rem;
-      font-weight: 700;
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .bios-card-sub {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-secondary);
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .is-warn {
-      color: var(--accent-red);
-    }
-
-    .bios-log {
-      margin-top: 0.85rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.75rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-    }
-
-    .bios-log strong {
-      color: var(--text-primary);
-    }
-
-    /* Checklist Interativo de Primeiro Boot */
-    .boot-checklist {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .boot-items {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      margin-top: 0.75rem;
-    }
-
-    .boot-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.6rem;
-      padding: 0.65rem 0.75rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .boot-row input {
-      margin-top: 0.2rem;
-      accent-color: var(--accent-red);
-      cursor: pointer;
-    }
-
-    .boot-progress {
-      margin-top: 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-    }
-
-    /* Raio-X e Quiz */
-    .xray-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin: 1.25rem 0;
-    }
-
-    .xray-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .xray-trigger {
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      color: var(--text-primary);
-      padding: 0.9rem 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
+    .uefi-topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-    }
-
-    .xray-trigger:hover {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.65rem 1rem;
       background-color: var(--bg-subtle);
-    }
-
-    .xray-indicator {
+      border-bottom: 1px solid var(--border-strong);
       font-family: var(--font-mono);
-      color: var(--accent-red);
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    .xray-body {
-      display: none;
-      padding: 0 1rem 1rem;
-      border-top: 1px solid var(--border-color);
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .xray-card.is-open .xray-body {
-      display: block;
-      padding-top: 0.85rem;
-    }
-
-    .quiz-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .quiz-question {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .quiz-q-title {
+      font-size: 0.74rem;
       font-weight: 700;
-      margin-bottom: 0.65rem;
-      font-size: 0.95rem;
     }
 
-    .quiz-options {
+    .uefi-tabs {
       display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .quiz-option-btn {
-      text-align: left;
-      padding: 0.6rem 0.8rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-primary);
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.55rem 0.85rem 0;
+      border-bottom: 1px solid var(--border-color);
       background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-      transition: all var(--transition-fast);
     }
 
-    .quiz-option-btn:hover:not(:disabled) {
-      border-color: var(--accent-red);
-    }
-
-    .quiz-option-btn.is-correct {
-      border-color: var(--border-strong);
-      background-color: var(--bg-subtle);
-      font-weight: 700;
-    }
-
-    .quiz-option-btn.is-wrong {
-      border-color: var(--accent-red);
-      color: var(--accent-red);
-    }
-
-    .quiz-feedback {
-      margin-top: 0.6rem;
-      font-size: 0.85rem;
+    .uefi-tab {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 0.45rem 0.85rem;
+      background: transparent;
       color: var(--text-secondary);
-      padding: 0.6rem 0.75rem;
-      background-color: var(--bg-subtle);
-      border-left: 2px solid var(--accent-red);
-    }
-
-    .btn-primary-red {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.65rem 1.1rem;
-      background-color: var(--accent-red);
-      color: var(--text-on-accent);
-      border: none;
+      border: 1px solid transparent;
+      border-bottom: none;
       cursor: pointer;
     }
 
-    .btn-primary-red:hover {
-      background-color: var(--accent-red-hover);
+    .uefi-tab:hover {
+      color: var(--text-primary);
     }
 
-    .quiz-score {
-      margin-top: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
+    .uefi-tab.is-active {
+      background-color: var(--bg-surface);
+      color: var(--accent-red);
+      border-color: var(--border-color);
+      border-top: 2px solid var(--accent-red);
       font-weight: 700;
     }
 
-    .ref-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
+    .uefi-body {
+      padding: 1rem 1.15rem;
     }
 
-    .ref-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
+    .uefi-pane {
+      display: none;
     }
 
-    .ref-card h3 {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 0.65rem;
+    .uefi-pane.is-active {
+      display: block;
     }
 
-    .ref-card ul {
-      list-style: none;
+    .uefi-rows {
       display: flex;
       flex-direction: column;
       gap: 0.55rem;
-      font-size: 0.85rem;
     }
 
-    .ref-card a {
+    .uefi-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .uefi-row-title {
       color: var(--text-primary);
       font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .ref-card a:hover {
-      color: var(--accent-red);
-      border-bottom-color: var(--accent-red);
-    }
-
-    .ref-card span {
       display: block;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
+    }
+
+    .uefi-row-hint {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      display: block;
       margin-top: 0.15rem;
     }
 
-    @media (max-width: 820px) {
-      .topic-layout {
+    .uefi-row select {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.55rem;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      min-width: 195px;
+    }
+
+    .debug-led-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin: 0.9rem 0;
+    }
+
+    .debug-led {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-page);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-subtle);
+      flex-shrink: 0;
+    }
+
+    .debug-led.is-checking .led-dot {
+      background-color: var(--text-primary);
+    }
+
+    .debug-led.is-pass {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .debug-led.is-pass .led-dot {
+      background-color: var(--text-primary);
+    }
+
+    .debug-led.is-fault {
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    .debug-led.is-fault .led-dot {
+      background-color: var(--accent-red);
+      border-color: var(--accent-red);
+    }
+
+    .uefi-footer-bar {
+      padding: 0.85rem 1.15rem;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-subtle);
+    }
+
+    @media (max-width: 680px) {
+      .uefi-row {
         grid-template-columns: 1fr;
       }
 
-      .anchor-nav {
-        position: static;
+      .uefi-row select {
+        width: 100%;
       }
 
-      .bios-grid,
-      .bios-status-grid {
-        grid-template-columns: 1fr;
+      .debug-led-strip {
+        grid-template-columns: repeat(2, 1fr);
       }
     }
   </style>
@@ -582,8 +255,8 @@
           <li><a href="#sec-post-leds">1. Sequência POST e Debug LEDs</a></li>
           <li><a href="#sec-uefi-ajustes">2. Ajustes Essenciais na UEFI</a></li>
           <li><a href="#sec-fans-boot">3. Curvas de Fan e Ordem de Boot</a></li>
-          <li><a href="#sec-sim-bios">4. Simulador UEFI / POST</a></li>
-          <li><a href="#sec-checklist-boot">5. Checklist do 1º Boot</a></li>
+          <li><a href="#sec-sim-bios">4. Firmware UEFI &amp; POST Interativo</a></li>
+          <li><a href="#sec-checklist-boot">5. Modo Bancada (1º Boot)</a></li>
           <li><a href="#sec-raiox">6. Mitos vs. Realidade</a></li>
           <li><a href="#sec-quiz">7. Quiz Prático</a></li>
           <li><a href="#sec-referencias">8. Referências</a></li>
@@ -672,78 +345,176 @@
         </section>
 
         <section id="sec-sim-bios">
-          <h2>4. Simulador Interativo de UEFI / POST</h2>
+          <h2>4. Firmware UEFI Interativo &amp; Debug LEDs do POST</h2>
           <p>
-            Simule o estado de boot e os parâmetros da UEFI ajustando versão de BIOS, encaixe de RAM, cabo de vídeo e opções de desempenho.
+            Navegue pelas abas reais de uma UEFI, configure XMP/EXPO, Resizable BAR, modo CSM vs. UEFI e curva Q-Fan, depois pressione <strong>F10 (Salvar &amp; Executar POST)</strong> para acompanhar a sequência dos Debug LEDs na placa-mãe.
           </p>
 
-          <div class="bios-panel">
-            <div class="bios-grid">
-              <div class="bios-field">
-                <label for="bios-ver"><span>BIOS para a CPU</span></label>
-                <select id="bios-ver">
-                  <option value="ok" selected>Compatível / Atualizada</option>
-                  <option value="old">Desatualizada para CPU nova</option>
-                </select>
+          <div class="uefi-chassis" id="uefi-sim">
+            <div class="uefi-topbar">
+              <span>UEFI SETUP UTILITY · REV 2.60</span>
+              <span id="uefi-clock-status">POST: PRONTO</span>
+            </div>
+
+            <div class="uefi-tabs" role="tablist" aria-label="Abas da UEFI">
+              <button type="button" class="uefi-tab is-active" role="tab" aria-selected="true" data-tab="main">Main / Hardware</button>
+              <button type="button" class="uefi-tab" role="tab" aria-selected="false" data-tab="tweaker">AI Tweaker</button>
+              <button type="button" class="uefi-tab" role="tab" aria-selected="false" data-tab="advanced">Advanced</button>
+              <button type="button" class="uefi-tab" role="tab" aria-selected="false" data-tab="boot">Boot</button>
+              <button type="button" class="uefi-tab" role="tab" aria-selected="false" data-tab="qfan">Q-Fan Control</button>
+            </div>
+
+            <div class="uefi-body">
+              <div class="uefi-pane is-active" data-pane="main">
+                <div class="uefi-rows">
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-ver">Versão de Firmware para a CPU</label>
+                      <span class="uefi-row-hint">Simula compatibilidade do microcódigo AGESA/ME com o processador instalado</span>
+                    </div>
+                    <select id="bios-ver">
+                      <option value="ok" selected>Atualizada (Suporte OK)</option>
+                      <option value="old">Desatualizada (CPU nova)</option>
+                    </select>
+                  </div>
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-ram">Instalação Física dos Módulos RAM</label>
+                      <span class="uefi-row-hint">Slots recomendados na maioria das placas de 4 slots: A2 e B2</span>
+                    </div>
+                    <select id="bios-ram">
+                      <option value="dual" selected>2 pentes em A2/B2 (OK)</option>
+                      <option value="loose">Mal encaixada / slot errado</option>
+                    </select>
+                  </div>
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-vga">Cabo de Vídeo &amp; Energia GPU</label>
+                      <span class="uefi-row-hint">Saída HDMI/DP conectada diretamente na placa de vídeo dedicada</span>
+                    </div>
+                    <select id="bios-vga">
+                      <option value="ok" selected>GPU alimentada + Cabo OK</option>
+                      <option value="fault">Sem energia auxiliar / Cabo solto</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
-              <div class="bios-field">
-                <label for="bios-ram"><span>Memória RAM</span></label>
-                <select id="bios-ram">
-                  <option value="dual" selected>2 pentes em A2/B2 (encaixados)</option>
-                  <option value="loose">Mal encaixada / slot incorreto</option>
-                </select>
+              <div class="uefi-pane" data-pane="tweaker">
+                <div class="uefi-rows">
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-xmp">Perfil de Memória (XMP / EXPO)</label>
+                      <span class="uefi-row-hint">Sem o perfil ativo, kits DDR4/DDR5 operam no clock JEDEC básico (2133/4800 MT/s)</span>
+                    </div>
+                    <select id="bios-xmp">
+                      <option value="on" selected>Enabled (Perfil 6000/3600)</option>
+                      <option value="off">Disabled (JEDEC Padrão)</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
-              <div class="bios-field">
-                <label for="bios-xmp"><span>Perfil XMP / EXPO</span></label>
-                <select id="bios-xmp">
-                  <option value="off">Desativado (Padrão)</option>
-                  <option value="on" selected>Ativado</option>
-                </select>
+              <div class="uefi-pane" data-pane="advanced">
+                <div class="uefi-rows">
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-rebar">Above 4G Decoding &amp; Resizable BAR</label>
+                      <span class="uefi-row-hint">Libera endereçamento completo da VRAM pela CPU (exige CSM desativado)</span>
+                    </div>
+                    <select id="bios-rebar">
+                      <option value="on" selected>Enabled (Auto)</option>
+                      <option value="off">Disabled</option>
+                    </select>
+                  </div>
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-ftpm">AMD fTPM / Intel PTT + Secure Boot</label>
+                      <span class="uefi-row-hint">Exigido pelo Windows 11 e por sistemas anti-cheat modernos</span>
+                    </div>
+                    <select id="bios-ftpm">
+                      <option value="on" selected>Enabled (Firmware TPM)</option>
+                      <option value="off">Disabled</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
-              <div class="bios-field">
-                <label for="bios-rebar"><span>Resizable BAR / 4G Decoding</span></label>
-                <select id="bios-rebar">
-                  <option value="on" selected>Habilitado</option>
-                  <option value="off">Desabilitado</option>
-                </select>
+              <div class="uefi-pane" data-pane="boot">
+                <div class="uefi-rows">
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-csm">Modo de Inicialização (CSM vs. UEFI)</label>
+                      <span class="uefi-row-hint">CSM Legacy bloqueia Resizable BAR e impede inicialização em partição GPT pura</span>
+                    </div>
+                    <select id="bios-csm">
+                      <option value="uefi" selected>UEFI Only (CSM Disabled)</option>
+                      <option value="csm">CSM Legacy Enabled</option>
+                    </select>
+                  </div>
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-order">Boot Option #1 (Prioridade)</label>
+                      <span class="uefi-row-hint">Após instalar o Windows, priorize o SSD NVMe em vez do pendrive</span>
+                    </div>
+                    <select id="bios-order">
+                      <option value="nvme" selected>Windows Boot Manager (NVMe M.2)</option>
+                      <option value="usb">USB Flash Drive (Instalador)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="uefi-pane" data-pane="qfan">
+                <div class="uefi-rows" style="margin-bottom: 0.75rem;">
+                  <div class="uefi-row">
+                    <div>
+                      <label class="uefi-row-title" for="bios-fan-mode">Controle &amp; Perfil da Curva (CPU_FAN)</label>
+                      <span class="uefi-row-hint">PWM (4 pinos) modula pulso constante em 12V; DC (3 pinos) varia tensão</span>
+                    </div>
+                    <select id="bios-fan-mode">
+                      <option value="pwm-balanced" selected>PWM 4-pin · Equilibrado</option>
+                      <option value="pwm-silent">PWM 4-pin · Silencioso</option>
+                      <option value="pwm-turbo">PWM 4-pin · Turbo</option>
+                      <option value="dc-fixed">DC 3-pin · Mínimo 45%</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="canvas-stage" style="margin: 0;">
+                  <div class="canvas-hud">
+                    <span>CURVA Q-FAN (TEMPERATURA CPU °C &times; ROTAÇÃO %)</span>
+                    <span id="qfan-badge">PWM · Mínimo 30% @ 35°C</span>
+                  </div>
+                  <canvas id="bios-qfan-canvas" class="lab-canvas" width="700" height="170" aria-label="Gráfico da curva de ventoinha na UEFI"></canvas>
+                </div>
               </div>
             </div>
 
-            <div class="bios-actions">
-              <button type="button" class="btn-primary-red" id="bios-cmd-test">Executar POST Simulado</button>
-              <button type="button" class="btn-ghost" id="bios-cmd-fault">Simular Falha DRAM/BIOS</button>
-              <button type="button" class="btn-ghost" id="bios-cmd-reset">Resetar</button>
-            </div>
+            <div class="uefi-footer-bar">
+              <div class="actions-row">
+                <button type="button" class="btn-primary-red" id="bios-cmd-test">F10: Salvar &amp; Executar POST</button>
+                <button type="button" class="btn-ghost" id="bios-cmd-fault">Simular Falha DRAM</button>
+                <button type="button" class="btn-ghost" id="bios-cmd-csm">Simular Conflito CSM + ReBAR</button>
+                <button type="button" class="btn-ghost" id="bios-cmd-reset">F5: Padrões Otimizados</button>
+              </div>
 
-            <div id="bios-status-grid" class="bios-status-grid" aria-live="polite"></div>
-            <div id="bios-log" class="bios-log" aria-live="polite"></div>
+              <div class="debug-led-strip" aria-label="Debug LEDs da Placa-Mãe">
+                <div class="debug-led" id="led-cpu"><span class="led-dot"></span><span>1. CPU</span></div>
+                <div class="debug-led" id="led-dram"><span class="led-dot"></span><span>2. DRAM</span></div>
+                <div class="debug-led" id="led-vga"><span class="led-dot"></span><span>3. VGA</span></div>
+                <div class="debug-led" id="led-boot"><span class="led-dot"></span><span>4. BOOT</span></div>
+              </div>
+
+              <div id="bios-status-grid" class="metrics-grid" aria-live="polite"></div>
+              <div id="bios-log" class="diag-log" aria-live="polite"></div>
+            </div>
           </div>
         </section>
 
         <section id="sec-checklist-boot">
-          <h2>5. Checklist Interativo do Primeiro Boot</h2>
-          <div class="boot-checklist" id="boot-checklist">
-            <label class="boot-row">
-              <input type="checkbox" data-boot-check checked>
-              <span><strong>Cabos de energia verificados:</strong> ATX 24-pin, EPS 8-pin e cabos da GPU firmes e travados.</span>
-            </label>
-            <label class="boot-row">
-              <input type="checkbox" data-boot-check checked>
-              <span><strong>Monitor ligado na GPU:</strong> cabo HDMI/DisplayPort conectado à saída da placa de vídeo.</span>
-            </label>
-            <label class="boot-row">
-              <input type="checkbox" data-boot-check>
-              <span><strong>XMP/EXPO e ReBAR revisados:</strong> parâmetros ajustados e validados sem travamentos.</span>
-            </label>
-            <label class="boot-row">
-              <input type="checkbox" data-boot-check>
-              <span><strong>Curvas de fan e temperaturas conferidas:</strong> ventoinhas girando livremente e temperaturas sob controle.</span>
-            </label>
-            <div id="boot-progress" class="boot-progress" aria-live="polite"></div>
-          </div>
+          <h2>5. Modo Bancada: Checklist do Primeiro Boot</h2>
+          <p>Confira cada etapa física e de firmware na ordem certa após montar o PC (as marcações ficam salvas):</p>
+          <div id="bench-checklist-mount"></div>
         </section>
 
         <section id="sec-raiox">
@@ -768,6 +539,7 @@
     </footer>
   </div>
 
+  <script src="../../assets/js/topic-core.js"></script>
   <script src="./assets/scripts/main.js"></script>
 </body>
 </html>

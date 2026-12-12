@@ -92,72 +92,110 @@
     ]
   };
 
-  let data = FALLBACK_CONTENT;
-
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
   function initThermalSim() {
-    const intakeEl = document.getElementById("th-intake");
-    const exhaustEl = document.getElementById("th-exhaust");
+    const slotGrid = document.getElementById("fan-slot-grid");
     const frontEl = document.getElementById("th-front");
     const coolerEl = document.getElementById("th-cooler");
     const pasteEl = document.getElementById("th-paste");
     const ambEl = document.getElementById("th-amb");
-
-    const intakeVal = document.getElementById("th-intake-val");
-    const exhaustVal = document.getElementById("th-exhaust-val");
     const ambVal = document.getElementById("th-amb-val");
 
     const metricsEl = document.getElementById("th-metrics");
     const diagEl = document.getElementById("th-diag");
+    const badgeEl = document.getElementById("th-wind-badge");
+    const canvas = document.getElementById("airflow-canvas");
 
     const btnPos = document.getElementById("th-cmd-pos");
+    const btnNeg = document.getElementById("th-cmd-neg");
     const btnHot = document.getElementById("th-cmd-hot");
     const btnReset = document.getElementById("th-cmd-reset");
 
-    if (!intakeEl || !metricsEl) return;
+    if (!slotGrid || !metricsEl || !canvas) return;
+
+    // 6 fan slots inside chassis
+    const slots = [
+      { id: "f1", label: "Frente Sup.", pos: "front", mode: "intake" },
+      { id: "f2", label: "Frente Meio", pos: "front", mode: "intake" },
+      { id: "f3", label: "Frente Inf.", pos: "front", mode: "intake" },
+      { id: "t1", label: "Topo Frente", pos: "top", mode: "off" },
+      { id: "t2", label: "Topo Traseira", pos: "top", mode: "exhaust" },
+      { id: "r1", label: "Traseira", pos: "rear", mode: "exhaust" }
+    ];
+
+    const particles = [];
+    for (let i = 0; i < 48; i += 1) {
+      particles.push({
+        x: 130 + Math.random() * 480,
+        y: 35 + Math.random() * 185,
+        vx: 1.5,
+        vy: 0,
+        heat: 0,
+        dust: false
+      });
+    }
+
+    let simState = {
+      netBalance: 1,
+      frontEfficiency: 1.0,
+      negative: false,
+      conflict: false
+    };
+
+    function cycleMode(slot) {
+      slot.mode = slot.mode === "intake" ? "exhaust" : slot.mode === "exhaust" ? "off" : "intake";
+      renderSlots();
+      update();
+    }
+
+    function renderSlots() {
+      const modeText = { intake: "→ Intake", exhaust: "← Exhaust", off: "Desligada" };
+      slotGrid.innerHTML = slots
+        .map(
+          (s) => `
+          <button type="button" class="fan-slot-btn ${s.mode === "intake" ? "is-intake" : s.mode === "exhaust" ? "is-exhaust" : ""}" data-slot="${s.id}">
+            <span>${s.label}</span>
+            <strong>${modeText[s.mode]}</strong>
+          </button>`
+        )
+        .join("");
+    }
+
+    slotGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-slot]");
+      if (!btn) return;
+      const s = slots.find((item) => item.id === btn.dataset.slot);
+      if (s) cycleMode(s);
+    });
 
     function update() {
-      const intakeFans = Number(intakeEl.value);
-      const exhaustFans = Number(exhaustEl.value);
       const front = frontEl.value;
       const cooler = coolerEl.value;
       const paste = pasteEl.value;
       const ambient = Number(ambEl.value);
-
-      intakeVal.textContent = `${intakeFans} ${intakeFans === 1 ? "fan" : "fans"}`;
-      exhaustVal.textContent = `${exhaustFans} ${exhaustFans === 1 ? "fan" : "fans"}`;
       ambVal.textContent = `${ambient}°C`;
 
-      const frontEfficiency = front === "mesh" ? 1.0 : 0.62;
-      const effectiveIntake = intakeFans * frontEfficiency;
+      const intakeFans = slots.filter((s) => s.mode === "intake").length;
+      const exhaustFans = slots.filter((s) => s.mode === "exhaust").length;
+
+      const frontIntakes = slots.filter((s) => s.pos === "front" && s.mode === "intake").length;
+      const otherIntakes = intakeFans - frontIntakes;
+
+      const frontEfficiency = front === "mesh" ? 1.0 : 0.58;
+      const effectiveIntake = frontIntakes * frontEfficiency + otherIntakes * 0.9;
       const netBalance = effectiveIntake - exhaustFans;
+
+      const conflict = slots.some((s) => s.pos === "front" && s.mode === "exhaust") &&
+        slots.some((s) => s.pos === "rear" && s.mode === "intake");
 
       let pressureMode = "Neutra";
       if (netBalance >= 0.4) pressureMode = "Levemente Positiva";
       else if (netBalance <= -0.4) pressureMode = "Negativa";
 
-      const casePenalty = Math.max(0, 12 - Math.round((effectiveIntake + exhaustFans) * 2.1)) + (front === "restricted" ? 5 : 0);
+      const negative = netBalance <= -0.4;
+      simState = { netBalance, frontEfficiency, negative, conflict };
+
+      const flowScore = effectiveIntake + exhaustFans - (conflict ? 1.8 : 0);
+      const casePenalty = Math.max(0, 14 - Math.round(flowScore * 2.2)) + (front === "restricted" ? 5 : 0);
       const coolerDelta = cooler === "aio360" ? 36 : cooler === "tower" ? 42 : 56;
       const pastePenalty = paste === "aged" ? 11 : 0;
 
@@ -165,13 +203,20 @@
       const gpuTemp = ambient + 38 + casePenalty + Math.round(pastePenalty * 0.7);
       const hotspotDelta = paste === "aged" ? 24 : 13;
       const gpuHotspot = gpuTemp + hotspotDelta;
-
       const highTemp = cpuTemp >= 90 || gpuHotspot >= 98;
+
+      if (badgeEl) {
+        badgeEl.textContent = conflict
+          ? "ALERTA: Fluxos opostos em conflito!"
+          : negative
+            ? "Pressão Negativa · Poeira entrando por frestas"
+            : `${pressureMode} · ${intakeFans} Intake / ${exhaustFans} Exhaust`;
+      }
 
       metricsEl.innerHTML = `
         <div class="metric-card">
           <span class="metric-label">Regime de Pressão</span>
-          <span class="metric-val">${pressureMode}</span>
+          <span class="metric-val ${negative ? "is-warn" : ""}">${pressureMode}</span>
           <span class="metric-sub">Intake efetivo: ${effectiveIntake.toFixed(1)} vs Exhaust: ${exhaustFans}</span>
         </div>
         <div class="metric-card">
@@ -187,69 +232,205 @@
         <div class="metric-card">
           <span class="metric-label">Ambiente / Pasta</span>
           <span class="metric-val ${paste === "aged" ? "is-warn" : ""}">${ambient}°C · ${paste === "fresh" ? "Pasta OK" : "Pasta Degradada"}</span>
-          <span class="metric-sub">Frente: ${front === "mesh" ? "Mesh" : "Fechada"}</span>
+          <span class="metric-sub">Frente: ${front === "mesh" ? "Mesh" : "Vidro Fechado"}</span>
         </div>
       `;
 
-      let note = "Fluxo equilibrado e margem térmica saudável.";
-      if (paste === "aged") {
-        note = "Delta de hotspot elevado (+24°C) e acréscimo térmico: revise a pasta térmica e a pressão de montagem do dissipador.";
+      let note = "Fluxo frontal para traseira/topo alinhado com pressão levemente positiva.";
+      if (conflict) {
+        note = "Fluxo invertido/em conflito: fans na mesma rota estão soprando contra si mesmas, prendendo ar quente no meio do gabinete.";
+      } else if (paste === "aged") {
+        note = "Delta de hotspot elevado (+24°C) por pasta térmica degradada ou montagem sem pressão uniforme.";
+      } else if (negative) {
+        note = "Pressão negativa (mais exaustão que admissão): partículas externas entram sem filtro pelas frestas traseiras do gabinete.";
       } else if (front === "restricted") {
-        note = "Painel frontal fechado reduz a entrada real de ar; fans de maior pressão estática e boa exaustão ajudam a compensar.";
+        note = "Painel frontal fechado estrangula o intake das fans frontais, elevando a temperatura interna.";
       } else if (highTemp) {
-        note = "Temperaturas elevadas sob carga: melhore o fluxo do gabinete ou dimensione um cooler superior.";
+        note = "Temperatura elevada sob carga: adicione mais fluxo de entrada ou melhore o cooler da CPU.";
       }
       diagEl.innerHTML = `<strong>Diagnóstico térmico:</strong> ${note}`;
     }
 
-    [intakeEl, exhaustEl, frontEl, coolerEl, pasteEl, ambEl].forEach((el) => {
+    function drawWindTunnel() {
+      const ctx = canvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const boxX = 120;
+      const boxY = 26;
+      const boxW = 500;
+      const boxH = 198;
+
+      // Update particles
+      const baseSpeed = Math.max(0.7, (2.2 * simState.frontEfficiency) - (simState.conflict ? 0.9 : 0));
+      const topExhaust = slots.filter((s) => s.pos === "top" && s.mode === "exhaust").length;
+      const rearExhaust = slots.find((s) => s.id === "r1")?.mode === "exhaust";
+      const frontIntake = slots.filter((s) => s.pos === "front" && s.mode === "intake").length;
+
+      particles.forEach((p) => {
+        if (p.dust) {
+          p.x -= 1.2;
+          p.y -= 0.35;
+          if (p.x < boxX + 80 || p.y < boxY + 10) {
+            p.x = boxX + boxW + 25;
+            p.y = boxY + boxH - 18 - Math.random() * 45;
+          }
+          return;
+        }
+
+        const dirX = frontIntake > 0 || rearExhaust ? 1 : -0.6;
+        p.vx = dirX * baseSpeed;
+        p.vy = topExhaust > 0 && p.x > 330 ? -0.95 : Math.sin(p.x * 0.03) * 0.25;
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Heat up near GPU/CPU
+        if (p.x > 250 && p.x < 500) {
+          p.heat = Math.min(1, p.heat + 0.035);
+        }
+
+        // Respawn
+        if (p.x > boxX + boxW + 30 || p.x < boxX - 35 || p.y < boxY - 24 || p.y > boxY + boxH + 10) {
+          if (simState.negative && Math.random() < 0.28) {
+            p.dust = true;
+            p.x = boxX + boxW + 25;
+            p.y = boxY + boxH - 18 - Math.random() * 40;
+          } else {
+            p.dust = false;
+            p.heat = 0;
+            p.x = boxX - 20;
+            p.y = boxY + 25 + Math.random() * (boxH - 45);
+          }
+        }
+      });
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      // Chassis outline
+      ctx.fillStyle = c.bgSurface;
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeStyle = c.borderStrong;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      // Front panel restriction bar
+      ctx.fillStyle = frontEl.value === "restricted" ? c.accentRed : c.borderColor;
+      ctx.fillRect(boxX - 8, boxY, 6, boxH);
+
+      // CPU Cooler & GPU internal silhouettes
+      ctx.fillStyle = c.bgSubtle;
+      ctx.strokeStyle = c.borderColor;
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(320, 68, 105, 58);
+      ctx.strokeRect(320, 68, 105, 58);
+      ctx.fillStyle = c.textPrimary;
+      ctx.font = "10px monospace";
+      ctx.fillText(coolerEl.value === "aio360" ? "BLOCO AIO" : "CPU COOLER", 336, 100);
+
+      ctx.fillStyle = c.bgSubtle;
+      ctx.fillRect(255, 148, 225, 34);
+      ctx.strokeRect(255, 148, 225, 34);
+      ctx.fillStyle = c.textPrimary;
+      ctx.fillText("GPU (PLACA DE VÍDEO)", 305, 169);
+
+      // Draw 6 Fan Slots on chassis
+      const slotCoords = {
+        f1: { x: boxX + 4, y: boxY + 14, w: 16, h: 46 },
+        f2: { x: boxX + 4, y: boxY + 74, w: 16, h: 46 },
+        f3: { x: boxX + 4, y: boxY + 134, w: 16, h: 46 },
+        t1: { x: boxX + 180, y: boxY + 4, w: 66, h: 14 },
+        t2: { x: boxX + 290, y: boxY + 4, w: 66, h: 14 },
+        r1: { x: boxX + boxW - 20, y: boxY + 34, w: 16, h: 58 }
+      };
+
+      slots.forEach((s) => {
+        const sc = slotCoords[s.id];
+        ctx.fillStyle = s.mode === "off" ? c.bgSubtle : s.mode === "intake" ? c.textPrimary : c.accentRed;
+        ctx.fillRect(sc.x, sc.y, sc.w, sc.h);
+      });
+
+      // Draw particles
+      particles.forEach((p) => {
+        if (p.dust) {
+          ctx.fillStyle = c.textMuted;
+          ctx.fillRect(p.x, p.y, 4, 4);
+        } else {
+          ctx.fillStyle = p.heat > 0.45 ? c.accentRed : c.textPrimary;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Side labels
+      ctx.fillStyle = c.textMuted;
+      ctx.font = "10px monospace";
+      ctx.fillText(frontEl.value === "mesh" ? "FRENTE MESH" : "VIDRO FECHADO", 16, 128);
+      ctx.fillText("TRASEIRA", boxX + boxW + 14, 72);
+      if (simState.negative) {
+        ctx.fillStyle = c.accentRed;
+        ctx.fillText("← POEIRA SEM FILTRO", boxX + boxW + 12, 198);
+      }
+
+      requestAnimationFrame(drawWindTunnel);
+    }
+
+    [frontEl, coolerEl, pasteEl, ambEl].forEach((el) => {
       el.addEventListener("input", update);
       el.addEventListener("change", update);
     });
 
     btnPos?.addEventListener("click", () => {
-      intakeEl.value = "3";
-      exhaustEl.value = "2";
+      slots[0].mode = "intake"; slots[1].mode = "intake"; slots[2].mode = "intake";
+      slots[3].mode = "off"; slots[4].mode = "exhaust"; slots[5].mode = "exhaust";
       frontEl.value = "mesh";
       coolerEl.value = "tower";
       pasteEl.value = "fresh";
       ambEl.value = "25";
+      renderSlots();
+      update();
+    });
+
+    btnNeg?.addEventListener("click", () => {
+      slots[0].mode = "intake"; slots[1].mode = "off"; slots[2].mode = "off";
+      slots[3].mode = "exhaust"; slots[4].mode = "exhaust"; slots[5].mode = "exhaust";
+      frontEl.value = "mesh";
+      renderSlots();
       update();
     });
 
     btnHot?.addEventListener("click", () => {
-      intakeEl.value = "2";
-      exhaustEl.value = "1";
+      slots[0].mode = "intake"; slots[1].mode = "intake"; slots[2].mode = "off";
+      slots[3].mode = "off"; slots[4].mode = "off"; slots[5].mode = "exhaust";
       frontEl.value = "restricted";
       coolerEl.value = "stock";
       pasteEl.value = "aged";
       ambEl.value = "32";
+      renderSlots();
       update();
     });
 
-    btnReset?.addEventListener("click", () => {
-      intakeEl.value = "3";
-      exhaustEl.value = "2";
-      frontEl.value = "mesh";
-      coolerEl.value = "tower";
-      pasteEl.value = "fresh";
-      ambEl.value = "25";
-      update();
-    });
+    btnReset?.addEventListener("click", () => btnPos.click());
 
+    renderSlots();
     update();
+    requestAnimationFrame(drawWindTunnel);
   }
 
-  function initMountTabs() {
+  function initMountTabs(data) {
     const tabsEl = document.getElementById("mount-tabs");
     const outEl = document.getElementById("mount-output");
     if (!tabsEl || !outEl) return;
 
     function selectMount(key) {
-      const item = data.mounts[key];
+      const item = data.mounts?.[key] || FALLBACK_CONTENT.mounts[key];
       if (!item) return;
 
-      tabsEl.querySelectorAll(".mount-tab").forEach((t) => {
+      tabsEl.querySelectorAll(".tab-btn").forEach((t) => {
         t.classList.toggle("is-active", t.dataset.mt === key);
       });
 
@@ -257,7 +438,7 @@
     }
 
     tabsEl.addEventListener("click", (e) => {
-      const tab = e.target.closest(".mount-tab");
+      const tab = e.target.closest(".tab-btn");
       if (!tab) return;
       selectMount(tab.dataset.mt);
     });
@@ -265,162 +446,32 @@
     selectMount("aio-pos");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
     initThermalSim();
-    initMountTabs();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    initMountTabs(data);
+
+    core.mountTopicShell({
+      slug: "airflow-pressao-e-termica",
+      checklist: {
+        badge: "TÉRMICA & AIRFLOW NA BANCADA",
+        heading: "Checklist de Fluxo de Ar e Pasta Térmica",
+        items: [
+          { id: "air-orient", title: "Orientação das Ventoinhas Conferida", detail: "Frente/base jogando ar para dentro (intake) e traseira/topo jogando para fora (exhaust)." },
+          { id: "air-filtros", title: "Filtros de Poeira Limpos", detail: "Telas magnéticas frontais e inferiores lavadas/aspiradas regularmente para não estrangular o CFM." },
+          { id: "air-bomba", title: "Bomba do AIO Abaixo do Topo do Radiador", detail: "Evita que bolhas de ar fiquem presas na bomba e causem ruído ou falha prematura." },
+          { id: "air-hotspot", title: "Delta Core vs. Hotspot Conferido", detail: "Verificar se a diferença entre média e hotspot da GPU está abaixo de ~20 °C em carga máxima." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "airflow-pressao-e-termica");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

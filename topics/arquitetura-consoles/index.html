@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>05 — Consoles por Dentro: Arquitetura Unificada e Modos Gráficos | guia-do-gamer-raiz</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/topic-base.css">
   <script>
     (function() {
       const savedTheme = localStorage.getItem('ggr-theme') ||
@@ -13,547 +14,27 @@
     })();
   </script>
   <style>
-    .topic-layout {
-      display: grid;
-      grid-template-columns: 210px 1fr;
-      gap: 2.25rem;
-      align-items: start;
-      padding: 1.25rem 0 3rem;
-    }
-
-    .anchor-nav {
-      position: sticky;
-      top: 1.5rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .anchor-nav-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .anchor-nav ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .anchor-nav a {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      text-decoration: none;
-      display: block;
-      padding: 0.2rem 0.35rem;
-      border-left: 2px solid transparent;
-      transition: all var(--transition-fast);
-    }
-
-    .anchor-nav a:hover,
-    .anchor-nav a.is-active {
-      color: var(--accent-red);
-      border-left-color: var(--accent-red);
-      background-color: var(--bg-subtle);
-    }
-
-    .topic-main section {
-      margin-bottom: 3rem;
-      scroll-margin-top: 1.5rem;
-    }
-
-    .topic-main h2 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 0.85rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    .topic-main h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin: 1.35rem 0 0.5rem;
-    }
-
-    .topic-main p {
-      margin-bottom: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .tech-list {
-      margin: 0.75rem 0 1.25rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .tech-list li {
-      color: var(--text-secondary);
-    }
-
-    .tech-list strong {
-      color: var(--text-primary);
-    }
-
-    .spec-table-wrap {
-      overflow-x: auto;
-      margin: 1.25rem 0;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-    }
-
-    .spec-table th,
-    .spec-table td {
-      padding: 0.7rem 0.85rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border-color);
-      vertical-align: top;
-    }
-
-    .spec-table th {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .spec-table td {
-      color: var(--text-secondary);
-    }
-
-    .spec-table td strong {
-      color: var(--text-primary);
-    }
-
-    /* Diagrama de Memória Unificada */
-    .diagram-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .diagram-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 0.85rem;
-    }
-
-    .console-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-color);
-    }
-
-    .pool-flow {
-      stroke: var(--accent-red);
-      stroke-width: 2.3;
-      stroke-dasharray: 6 5;
-      fill: none;
-      animation: poolDash 1.15s linear infinite;
-    }
-
-    .out-flow {
-      stroke: var(--text-primary);
-      stroke-width: 2;
-      stroke-dasharray: 5 5;
-      fill: none;
-      animation: poolDash 1.5s linear infinite;
-    }
-
-    @keyframes poolDash {
-      to {
-        stroke-dashoffset: -22;
-      }
-    }
-
-    /* Simulador de Modos Gráficos, VRR e HDMI 2.1 */
-    .mode-panel {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .mode-controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.9rem;
-      margin-bottom: 1rem;
-    }
-
-    .mode-field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .mode-field label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .mode-field select,
-    .mode-field input[type="range"] {
-      width: 100%;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      padding: 0.45rem;
-    }
-
-    .mode-field input[type="range"] {
-      padding: 0;
-      accent-color: var(--accent-red);
-      cursor: pointer;
-    }
-
-    .mode-presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .btn-ghost {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      padding: 0.5rem 0.85rem;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--accent-red);
-    }
-
-    .mode-metrics {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.65rem;
-      border-top: 2px solid var(--border-strong);
-      padding-top: 1rem;
-    }
-
-    .metric-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.7rem 0.8rem;
-    }
-
-    .metric-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      font-weight: 700;
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .metric-sub {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .is-warn {
-      color: var(--accent-red);
-    }
-
-    .mode-diag {
-      margin-top: 0.85rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.7rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-    }
-
-    .mode-diag strong {
-      color: var(--text-primary);
-    }
-
-    /* Checklist de TV / Display para Console */
-    .tv-checklist {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .tv-items {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      margin-top: 0.75rem;
-    }
-
-    .tv-check-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.6rem;
-      padding: 0.65rem 0.75rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .tv-check-row input {
-      margin-top: 0.2rem;
-      accent-color: var(--accent-red);
-      cursor: pointer;
-    }
-
-    .tv-summary {
-      margin-top: 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-    }
-
-    /* Raio-X e Quiz */
-    .xray-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin: 1.25rem 0;
-    }
-
-    .xray-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .xray-trigger {
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      color: var(--text-primary);
-      padding: 0.9rem 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    .xray-trigger:hover {
-      background-color: var(--bg-subtle);
-    }
-
-    .xray-indicator {
-      font-family: var(--font-mono);
-      color: var(--accent-red);
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    .xray-body {
-      display: none;
-      padding: 0 1rem 1rem;
-      border-top: 1px solid var(--border-color);
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .xray-card.is-open .xray-body {
-      display: block;
-      padding-top: 0.85rem;
-    }
-
-    .quiz-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .quiz-question {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .quiz-q-title {
-      font-weight: 700;
-      margin-bottom: 0.65rem;
-      font-size: 0.95rem;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .quiz-option-btn {
-      text-align: left;
-      padding: 0.6rem 0.8rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .quiz-option-btn:hover:not(:disabled) {
-      border-color: var(--accent-red);
-    }
-
-    .quiz-option-btn.is-correct {
-      border-color: var(--border-strong);
-      background-color: var(--bg-subtle);
-      font-weight: 700;
-    }
-
-    .quiz-option-btn.is-wrong {
-      border-color: var(--accent-red);
-      color: var(--accent-red);
-    }
-
-    .quiz-feedback {
-      margin-top: 0.6rem;
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      padding: 0.6rem 0.75rem;
-      background-color: var(--bg-subtle);
-      border-left: 2px solid var(--accent-red);
-    }
-
-    .btn-primary-red {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.65rem 1.1rem;
-      background-color: var(--accent-red);
-      color: var(--text-on-accent);
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-primary-red:hover {
-      background-color: var(--accent-red-hover);
-    }
-
-    .quiz-score {
-      margin-top: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-
-    .ref-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .ref-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .ref-card h3 {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 0.65rem;
-    }
-
-    .ref-card ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      font-size: 0.85rem;
-    }
-
-    .ref-card a {
-      color: var(--text-primary);
-      font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .ref-card a:hover {
-      color: var(--accent-red);
-      border-bottom-color: var(--accent-red);
-    }
-
-    .ref-card span {
-      display: block;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      margin-top: 0.15rem;
-    }
-
-    @media (max-width: 820px) {
-      .topic-layout {
-        grid-template-columns: 1fr;
-      }
-
-      .anchor-nav {
-        position: static;
-      }
-
-      .mode-controls,
-      .mode-metrics {
-        grid-template-columns: 1fr;
-      }
-    }
+    .console-svg { width: 100%; height: auto; display: block; background-color: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .pool-flow { stroke: var(--accent-red); stroke-width: 2.3; stroke-dasharray: 6 5; fill: none; animation: poolDash 1.15s linear infinite; }
+    .out-flow { stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 5 5; fill: none; animation: poolDash 1.5s linear infinite; }
+    @keyframes poolDash { to { stroke-dashoffset: -22; } }
+    .mode-panel { border: 1px solid var(--border-color); background-color: var(--bg-surface); padding: 1.25rem; margin: 1.25rem 0; }
+    .mode-controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9rem; margin-bottom: 1rem; }
+    .mode-field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .mode-field label { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; color: var(--text-secondary); display: flex; justify-content: space-between; }
+    .mode-field select, .mode-field input[type="range"] { width: 100%; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-primary); background-color: var(--bg-page); border: 1px solid var(--border-color); padding: 0.45rem; }
+    .mode-field input[type="range"] { padding: 0; accent-color: var(--accent-red); cursor: pointer; }
+    .mode-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .mode-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; border-top: 2px solid var(--border-strong); padding-top: 1rem; }
+    .mode-diag { margin-top: 0.85rem; border: 1px solid var(--border-color); background-color: var(--bg-page); padding: 0.7rem 0.85rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-secondary); }
+    .mode-diag strong { color: var(--text-primary); }
+    .pool-bar { width: 100%; height: 22px; border: 1px solid var(--border-strong); background-color: var(--bg-page); display: flex; overflow: hidden; margin: 0.5rem 0; }
+    .pool-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.64rem; overflow: hidden; white-space: nowrap; transition: width 220ms ease; }
+    .pool-os { background-color: var(--bg-subtle); color: var(--text-secondary); border-right: 1px solid var(--border-color); }
+    .pool-cpu { background-color: var(--border-color); color: var(--text-primary); border-right: 1px solid var(--border-strong); }
+    .pool-gpu { background-color: var(--text-primary); color: var(--bg-page); }
+    .pool-gpu.is-tight { background-color: var(--accent-red); color: var(--text-on-accent); }
+    @media (max-width: 820px) { .mode-controls, .mode-metrics { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -599,8 +80,8 @@
           <li><a href="#sec-apu-unificada">1. APU e Memória Unificada</a></li>
           <li><a href="#sec-vrr-hdmi">2. VRR, ALLM e HDMI 2.1</a></li>
           <li><a href="#sec-modos">3. Fidelidade vs. Desempenho</a></li>
-          <li><a href="#sec-sim-modos">4. Simulador de Modos &amp; Banda</a></li>
-          <li><a href="#sec-checklist-tv">5. Checklist de TV / Display</a></li>
+          <li><a href="#sec-sim-modos">4. Pool Unificado &amp; Cadência</a></li>
+          <li><a href="#sec-checklist-tv">5. Modo Bancada (TV/Display)</a></li>
           <li><a href="#sec-raiox">6. Mitos vs. Realidade</a></li>
           <li><a href="#sec-quiz">7. Quiz Prático</a></li>
           <li><a href="#sec-referencias">8. Referências</a></li>
@@ -696,9 +177,9 @@
         </section>
 
         <section id="sec-sim-modos">
-          <h2>4. Simulador Interativo de Modos Gráficos e Saída de Vídeo</h2>
+          <h2>4. Alocador de Pool Unificado (16 GB) &amp; Comparador Visual de Cadência</h2>
           <p>
-            Selecione o modo gráfico, a resolução/upscaling, a taxa de atualização do display e o ativação de VRR para observar o alvo de FPS, o <em>frametime</em> e a exigência de banda.
+            Alterne o modo gráfico, a saída de vídeo e a carga da cena para ver em tempo real a disputa dentro dos <strong>16 GB GDDR6 unificados</strong> e a diferença visual de movimento entre 30, 40 e 60/120 FPS.
           </p>
 
           <div class="mode-panel">
@@ -706,8 +187,8 @@
               <div class="mode-field">
                 <label for="con-mode"><span>Modo Gráfico</span></label>
                 <select id="con-mode">
-                  <option value="fidelity">Fidelidade (Qualidade / RT)</option>
-                  <option value="balanced">Balanceado (40 fps / 120 Hz)</option>
+                  <option value="fidelity">Fidelidade (30 fps / Alta Res. + RT)</option>
+                  <option value="balanced">Balanceado (40 fps @ 120 Hz)</option>
                   <option value="performance" selected>Desempenho (60+ fps)</option>
                 </select>
               </div>
@@ -740,8 +221,28 @@
 
             <div class="mode-presets">
               <button type="button" class="btn-primary-red" id="con-cmd-perf">Perfil: Competitivo / 60+ FPS</button>
-              <button type="button" class="btn-ghost" id="con-cmd-fid">Perfil: Cinematográfico / Fidelidade</button>
-              <button type="button" class="btn-ghost" id="con-cmd-reset">Resetar</button>
+              <button type="button" class="btn-ghost" id="con-cmd-bal">Perfil: Balanceado 40 FPS (120 Hz)</button>
+              <button type="button" class="btn-ghost" id="con-cmd-fid">Perfil: Fidelidade 30 FPS</button>
+            </div>
+
+            <div style="margin-bottom: 0.9rem;">
+              <div class="diagram-top" style="margin-bottom: 0.25rem;">
+                <span>ORÇAMENTO DA MEMÓRIA UNIFICADA (16 GB GDDR6 COMPARTILHADOS)</span>
+                <span id="con-pool-label">SO 2.5 GB · CPU 4.2 GB · GPU/VRAM 8.3 GB</span>
+              </div>
+              <div class="pool-bar" aria-label="Distribuição dos 16 GB de memória unificada">
+                <div class="pool-seg pool-os" id="pool-os" style="width: 16%">SO</div>
+                <div class="pool-seg pool-cpu" id="pool-cpu" style="width: 26%">CPU</div>
+                <div class="pool-seg pool-gpu" id="pool-gpu" style="width: 52%">GPU / Texturas</div>
+              </div>
+            </div>
+
+            <div class="canvas-stage">
+              <div class="canvas-hud">
+                <span>COMPARADOR AO VIVO DE CADÊNCIA VISUAL (MODO SELECIONADO VS. REFERÊNCIA 60 FPS)</span>
+                <span id="con-cadence-badge">16.7 ms/quadro</span>
+              </div>
+              <canvas id="con-cadence-canvas" class="lab-canvas" width="760" height="150" aria-label="Comparação visual de fluidez de movimento entre o modo selecionado e 60 fps"></canvas>
             </div>
 
             <div id="con-metrics" class="mode-metrics" aria-live="polite"></div>
@@ -750,28 +251,9 @@
         </section>
 
         <section id="sec-checklist-tv">
-          <h2>5. Checklist Prático de Configuração da TV / Monitor</h2>
-          <p>Marque os itens verificados na configuração do console e da tela:</p>
-
-          <div class="tv-checklist" id="tv-checklist">
-            <label class="tv-check-row">
-              <input type="checkbox" data-tv-check checked>
-              <span><strong>Modo Jogo / ALLM ativo:</strong> evita processamento extra de imagem que aumenta o atraso no controle.</span>
-            </label>
-            <label class="tv-check-row">
-              <input type="checkbox" data-tv-check checked>
-              <span><strong>Entrada HDMI 2.1 configurada:</strong> algumas TVs exigem habilitar "Formato de sinal aprimorado / 4K 120Hz" na porta específica.</span>
-            </label>
-            <label class="tv-check-row">
-              <input type="checkbox" data-tv-check>
-              <span><strong>VRR habilitado no sistema e na tela:</strong> reduz tearing e suaviza oscilações moderadas de FPS.</span>
-            </label>
-            <label class="tv-check-row">
-              <input type="checkbox" data-tv-check>
-              <span><strong>Calibração HDR / nível de preto revisada:</strong> evita lavagem de cores ou perda de detalhes nas sombras.</span>
-            </label>
-            <div id="tv-summary" class="tv-summary" aria-live="polite"></div>
-          </div>
+          <h2>5. Modo Bancada: Configuração da TV / Monitor para Console</h2>
+          <p>Marque os itens verificados na porta HDMI e no sistema do console (suas marcações ficam salvas):</p>
+          <div id="bench-checklist-mount"></div>
         </section>
 
         <section id="sec-raiox">
@@ -796,6 +278,7 @@
     </footer>
   </div>
 
+  <script src="../../assets/js/topic-core.js"></script>
   <script src="./assets/scripts/main.js"></script>
 </body>
 </html>

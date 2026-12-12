@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>10 — Latência de Ponta a Ponta, Frametime e Frame Generation | guia-do-gamer-raiz</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="../../assets/css/topic-base.css">
   <script>
     (function() {
       const savedTheme = localStorage.getItem('ggr-theme') ||
@@ -13,166 +14,6 @@
     })();
   </script>
   <style>
-    .topic-layout {
-      display: grid;
-      grid-template-columns: 210px 1fr;
-      gap: 2.25rem;
-      align-items: start;
-      padding: 1.25rem 0 3rem;
-    }
-
-    .anchor-nav {
-      position: sticky;
-      top: 1.5rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .anchor-nav-title {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .anchor-nav ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .anchor-nav a {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      text-decoration: none;
-      display: block;
-      padding: 0.2rem 0.35rem;
-      border-left: 2px solid transparent;
-      transition: all var(--transition-fast);
-    }
-
-    .anchor-nav a:hover,
-    .anchor-nav a.is-active {
-      color: var(--accent-red);
-      border-left-color: var(--accent-red);
-      background-color: var(--bg-subtle);
-    }
-
-    .topic-main section {
-      margin-bottom: 3rem;
-      scroll-margin-top: 1.5rem;
-    }
-
-    .topic-main h2 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 0.85rem;
-      padding-bottom: 0.4rem;
-      border-bottom: 1px solid var(--border-strong);
-    }
-
-    .topic-main h3 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin: 1.35rem 0 0.5rem;
-    }
-
-    .topic-main p {
-      margin-bottom: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .formula-box {
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-left: 3px solid var(--accent-red);
-      padding: 0.75rem 1rem;
-      margin: 1rem 0;
-      color: var(--text-primary);
-    }
-
-    .tech-list {
-      margin: 0.75rem 0 1.25rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .tech-list li {
-      color: var(--text-secondary);
-    }
-
-    .tech-list strong {
-      color: var(--text-primary);
-    }
-
-    .spec-table-wrap {
-      overflow-x: auto;
-      margin: 1.25rem 0;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .spec-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-    }
-
-    .spec-table th,
-    .spec-table td {
-      padding: 0.7rem 0.85rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border-color);
-      vertical-align: top;
-    }
-
-    .spec-table th {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background-color: var(--bg-subtle);
-      color: var(--text-primary);
-    }
-
-    .spec-table td {
-      color: var(--text-secondary);
-    }
-
-    .spec-table td strong {
-      color: var(--text-primary);
-    }
-
-    /* Pipeline de Latência */
-    .diagram-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .diagram-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 0.85rem;
-    }
-
     .pipe-svg {
       width: 100%;
       height: auto;
@@ -190,377 +31,40 @@
     }
 
     @keyframes pipeDash {
-      to {
-        stroke-dashoffset: -22;
-      }
+      to { stroke-dashoffset: -22; }
     }
 
-    /* Simulador de Latência, VRR, Reflex e Frame Generation */
-    .lat-panel {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
+    .lat-arena {
+      cursor: crosshair;
+      touch-action: none;
     }
 
-    .lat-controls {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.9rem;
-      margin-bottom: 1rem;
-    }
-
-    .lat-field {
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-    }
-
-    .lat-field label {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .lat-field select,
-    .lat-field input[type="range"] {
+    .pipe-bar {
       width: 100%;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-primary);
+      height: 22px;
+      border: 1px solid var(--border-strong);
       background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      padding: 0.45rem;
-    }
-
-    .lat-field input[type="range"] {
-      padding: 0;
-      accent-color: var(--accent-red);
-      cursor: pointer;
-    }
-
-    .lat-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
+      overflow: hidden;
+      margin: 0.5rem 0 0.85rem;
     }
 
-    .btn-ghost {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      padding: 0.5rem 0.85rem;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--accent-red);
-    }
-
-    .lat-metrics {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.65rem;
-      border-top: 2px solid var(--border-strong);
-      padding-top: 1rem;
-    }
-
-    .metric-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.7rem 0.8rem;
-    }
-
-    .metric-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: block;
-    }
-
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      font-weight: 700;
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .metric-sub {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      margin-top: 0.2rem;
-      display: block;
-    }
-
-    .is-warn {
-      color: var(--accent-red);
-    }
-
-    .lat-diag {
-      margin-top: 0.85rem;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-page);
-      padding: 0.75rem 0.85rem;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-    }
-
-    .lat-diag strong {
-      color: var(--text-primary);
-    }
-
-    /* Matriz de Cenários */
-    .mode-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .mode-tabs {
+    .pipe-seg {
+      height: 100%;
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-bottom: 1rem;
-    }
-
-    .mode-tab {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      padding: 0.45rem 0.8rem;
-      background-color: var(--bg-page);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .mode-tab.is-active {
-      background-color: var(--accent-red);
-      border-color: var(--accent-red);
-      color: var(--text-on-accent);
-      font-weight: 600;
-    }
-
-    .mode-output {
-      border-top: 1px solid var(--border-color);
-      padding-top: 0.85rem;
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .mode-output strong {
-      color: var(--text-primary);
-    }
-
-    /* Raio-X e Quiz */
-    .xray-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin: 1.25rem 0;
-    }
-
-    .xray-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-    }
-
-    .xray-trigger {
-      width: 100%;
-      text-align: left;
-      background: none;
-      border: none;
-      color: var(--text-primary);
-      padding: 0.9rem 1rem;
-      font-family: var(--font-sans);
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 1rem;
-    }
-
-    .xray-trigger:hover {
-      background-color: var(--bg-subtle);
-    }
-
-    .xray-indicator {
+      justify-content: center;
       font-family: var(--font-mono);
-      color: var(--accent-red);
-      font-size: 1rem;
-      flex-shrink: 0;
+      font-size: 0.62rem;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: width 180ms ease;
     }
 
-    .xray-body {
-      display: none;
-      padding: 0 1rem 1rem;
-      border-top: 1px solid var(--border-color);
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-    }
-
-    .xray-card.is-open .xray-body {
-      display: block;
-      padding-top: 0.85rem;
-    }
-
-    .quiz-box {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1.25rem;
-      margin: 1.25rem 0;
-    }
-
-    .quiz-question {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .quiz-q-title {
-      font-weight: 700;
-      margin-bottom: 0.65rem;
-      font-size: 0.95rem;
-    }
-
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-
-    .quiz-option-btn {
-      text-align: left;
-      padding: 0.6rem 0.8rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-primary);
-      background-color: var(--bg-page);
-      border: 1px solid var(--border-color);
-      cursor: pointer;
-      transition: all var(--transition-fast);
-    }
-
-    .quiz-option-btn:hover:not(:disabled) {
-      border-color: var(--accent-red);
-    }
-
-    .quiz-option-btn.is-correct {
-      border-color: var(--border-strong);
-      background-color: var(--bg-subtle);
-      font-weight: 700;
-    }
-
-    .quiz-option-btn.is-wrong {
-      border-color: var(--accent-red);
-      color: var(--accent-red);
-    }
-
-    .quiz-feedback {
-      margin-top: 0.6rem;
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      padding: 0.6rem 0.75rem;
-      background-color: var(--bg-subtle);
-      border-left: 2px solid var(--accent-red);
-    }
-
-    .btn-primary-red {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.65rem 1.1rem;
-      background-color: var(--accent-red);
-      color: var(--text-on-accent);
-      border: none;
-      cursor: pointer;
-    }
-
-    .btn-primary-red:hover {
-      background-color: var(--accent-red-hover);
-    }
-
-    .quiz-score {
-      margin-top: 1rem;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-
-    .ref-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .ref-card {
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-surface);
-      padding: 1rem;
-    }
-
-    .ref-card h3 {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 0.65rem;
-    }
-
-    .ref-card ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      font-size: 0.85rem;
-    }
-
-    .ref-card a {
-      color: var(--text-primary);
-      font-weight: 600;
-      text-decoration: none;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .ref-card a:hover {
-      color: var(--accent-red);
-      border-bottom-color: var(--accent-red);
-    }
-
-    .ref-card span {
-      display: block;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      margin-top: 0.15rem;
-    }
-
-    @media (max-width: 820px) {
-      .topic-layout {
-        grid-template-columns: 1fr;
-      }
-
-      .anchor-nav {
-        position: static;
-      }
-
-      .lat-controls,
-      .lat-metrics {
-        grid-template-columns: 1fr;
-      }
-    }
+    .seg-io { background-color: var(--bg-subtle); color: var(--text-secondary); border-right: 1px solid var(--border-color); }
+    .seg-queue { background-color: var(--border-color); color: var(--text-primary); border-right: 1px solid var(--border-strong); }
+    .seg-gpu { background-color: var(--text-primary); color: var(--bg-page); }
+    .seg-fg { background-color: var(--accent-red); color: var(--text-on-accent); }
   </style>
 </head>
 <body>
@@ -606,7 +110,7 @@
           <li><a href="#sec-pipeline-latencia">1. Pipeline de Latência Total</a></li>
           <li><a href="#sec-sync-reflex">2. V-Sync, VRR, Reflex e Anti-Lag</a></li>
           <li><a href="#sec-upscaling-fg">3. Upscaling e Frame Generation</a></li>
-          <li><a href="#sec-sim-latencia">4. Simulador de Latência e FG</a></li>
+          <li><a href="#sec-sim-latencia">4. Arena: Sinta o Input Lag</a></li>
           <li><a href="#sec-perfis">5. Ajuste por Estilo de Jogo</a></li>
           <li><a href="#sec-raiox">6. Mitos vs. Realidade</a></li>
           <li><a href="#sec-quiz">7. Quiz Prático</a></li>
@@ -700,14 +204,14 @@
         </section>
 
         <section id="sec-sim-latencia">
-          <h2>4. Simulador Interativo de Latência, VRR e Frame Generation</h2>
+          <h2>4. Arena Tátil "Sinta o Input Lag" &amp; Pipeline de Latência</h2>
           <p>
-            Ajuste o FPS base renderizado, o modo de sincronia/latência (VRR + Reflex/Anti-Lag ou V-Sync puro) e o uso de Frame Generation para estimar FPS exibido, latência aproximada do sistema e sensação de resposta.
+            Mova o cursor (ou toque e deslize) dentro da arena abaixo para sentir na mão a diferença entre o <strong>cursor físico instantâneo</strong> e a <strong>mira renderizada pelo PC</strong> com o atraso configurado em milissegundos.
           </p>
 
-          <div class="lat-panel">
-            <div class="lat-controls">
-              <div class="lat-field">
+          <div class="lab-shell">
+            <div class="lab-grid-2">
+              <div class="lab-field">
                 <label for="lat-base-fps">
                   <span>FPS Base Renderizado (Real)</span>
                   <span id="lat-base-val">75 FPS</span>
@@ -715,7 +219,7 @@
                 <input id="lat-base-fps" type="range" min="35" max="180" step="5" value="75">
               </div>
 
-              <div class="lat-field">
+              <div class="lab-field">
                 <label for="lat-sync"><span>Sincronia e Redução de Fila</span></label>
                 <select id="lat-sync">
                   <option value="vrr-reflex" selected>VRR + Reflex / Anti-Lag</option>
@@ -724,7 +228,7 @@
                 </select>
               </div>
 
-              <div class="lat-field">
+              <div class="lab-field">
                 <label for="lat-fg"><span>Frame Generation (FG)</span></label>
                 <select id="lat-fg">
                   <option value="off" selected>Desativado</option>
@@ -732,7 +236,7 @@
                 </select>
               </div>
 
-              <div class="lat-field">
+              <div class="lab-field">
                 <label for="lat-hz"><span>Taxa do Monitor</span></label>
                 <select id="lat-hz">
                   <option value="60">60 Hz</option>
@@ -742,26 +246,48 @@
               </div>
             </div>
 
-            <div class="lat-actions">
+            <div class="actions-row">
               <button type="button" class="btn-primary-red" id="lat-cmd-comp">Perfil: Competitivo Baixa Latência</button>
-              <button type="button" class="btn-ghost" id="lat-cmd-fg-low">Testar FG com FPS Base Baixo (40 FPS)</button>
+              <button type="button" class="btn-ghost" id="lat-cmd-fg-low">Testar Armadilha FG (40 FPS Base)</button>
+              <button type="button" class="btn-ghost" id="lat-cmd-vsync">Testar V-Sync 60 Hz Pesado</button>
               <button type="button" class="btn-ghost" id="lat-cmd-reset">Resetar</button>
             </div>
 
-            <div id="lat-metrics" class="lat-metrics" aria-live="polite"></div>
-            <div id="lat-diag" class="lat-diag" aria-live="polite"></div>
+            <div>
+              <div class="diagram-top" style="margin-bottom: 0.25rem;">
+                <span>COMPOSIÇÃO DO ATRASO NO PIPELINE (MS)</span>
+                <span id="pipe-total-label">Total: ~23 ms</span>
+              </div>
+              <div class="pipe-bar" aria-label="Composição da latência total em ms">
+                <div class="pipe-seg seg-io" id="seg-io" style="width: 22%">I/O+Tela</div>
+                <div class="pipe-seg seg-queue" id="seg-queue" style="width: 28%">Fila CPU</div>
+                <div class="pipe-seg seg-gpu" id="seg-gpu" style="width: 50%">GPU</div>
+                <div class="pipe-seg seg-fg" id="seg-fg" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="canvas-stage">
+              <div class="canvas-hud">
+                <span>ARENA INTERATIVA — MOVA O MOUSE AQUI (PONTO PRETO = REAL | MIRA VERMELHA = ATRASO DO PC)</span>
+                <span id="lat-arena-badge">Atraso simulado: ~23 ms</span>
+              </div>
+              <canvas id="lat-arena-canvas" class="lab-canvas lat-arena" width="760" height="210" aria-label="Arena tátil comparando movimento instantâneo do ponteiro com resposta atrasada da renderização"></canvas>
+            </div>
+
+            <div id="lat-metrics" class="metrics-grid" aria-live="polite"></div>
+            <div id="lat-diag" class="diag-log" aria-live="polite"></div>
           </div>
         </section>
 
         <section id="sec-perfis">
           <h2>5. Como Ajustar por Estilo de Jogo</h2>
-          <div class="mode-box">
-            <div class="mode-tabs" id="mode-tabs">
-              <button type="button" class="mode-tab is-active" data-md="competitive">Competitivo / Shooter</button>
-              <button type="button" class="mode-tab" data-md="singleplayer">Campanha / Mundo Aberto</button>
-              <button type="button" class="mode-tab" data-md="low-base">FPS Base Baixo (&lt; 50 FPS)</button>
+          <div class="tab-box">
+            <div class="tab-row" id="mode-tabs">
+              <button type="button" class="tab-btn is-active" data-md="competitive">Competitivo / Shooter</button>
+              <button type="button" class="tab-btn" data-md="singleplayer">Campanha / Mundo Aberto</button>
+              <button type="button" class="tab-btn" data-md="low-base">FPS Base Baixo (&lt; 50 FPS)</button>
             </div>
-            <div id="mode-output" class="mode-output" aria-live="polite"></div>
+            <div id="mode-output" class="tab-output" aria-live="polite"></div>
           </div>
         </section>
 
@@ -787,6 +313,7 @@
     </footer>
   </div>
 
+  <script src="../../assets/js/topic-core.js"></script>
   <script src="./assets/scripts/main.js"></script>
 </body>
 </html>

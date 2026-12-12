@@ -97,30 +97,6 @@
     ]
   };
 
-  let data = FALLBACK_CONTENT;
-
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
   function initGpuSim() {
     const vramEl = document.getElementById("gpu-vram");
     const tierEl = document.getElementById("gpu-tier");
@@ -132,15 +108,32 @@
     const scaleVal = document.getElementById("gpu-scale-val");
     const metricsEl = document.getElementById("gpu-metrics");
     const diagEl = document.getElementById("gpu-diag");
+    const osdEl = document.getElementById("rtss-osd");
+    const vramDedEl = document.getElementById("vram-ded");
+    const vramSpillEl = document.getElementById("vram-spill");
+    const vramBarLabel = document.getElementById("vram-bar-label");
+    const canvas = document.getElementById("gpu-rtss-canvas");
 
     const btnVram = document.getElementById("gpu-cmd-vram");
     const btnCpu = document.getElementById("gpu-cmd-cpu");
     const btnReset = document.getElementById("gpu-cmd-reset");
 
-    if (!vramEl || !metricsEl) return;
+    if (!vramEl || !metricsEl || !canvas) return;
 
     const scaleLabels = ["Nativo", "Qualidade (Upscale)", "Desempenho (Upscale)"];
     const scaleMults = [1.0, 1.25, 1.45];
+
+    let simState = {
+      finalFps: 80,
+      baseMs: 12.5,
+      vramOverflow: false,
+      cpuLimited: false,
+      gpuUtil: 98
+    };
+
+    const history = new Array(88).fill(12.5);
+    let tickCount = 0;
+    let lastDraw = 0;
 
     function update() {
       const vramGb = Number(vramEl.value);
@@ -168,29 +161,60 @@
 
       const cpuCapFps = { weak: 78, balanced: 125, strong: 185 }[cpu] || 125;
       const finalFps = Math.max(18, Math.round(Math.min(gpuFps, cpuCapFps)));
-      const frametimeMs = (1000 / finalFps).toFixed(1);
+      const frametimeMs = Number((1000 / finalFps).toFixed(1));
+      const cpuLimited = !vramOverflow && cpuCapFps < gpuFps;
+      const gpuUtil = vramOverflow ? 74 : cpuLimited ? Math.max(42, Math.round((cpuCapFps / gpuFps) * 98)) : 99;
+      const onePercentLow = vramOverflow ? Math.max(11, Math.round(finalFps * 0.34)) : cpuLimited ? Math.round(finalFps * 0.78) : Math.round(finalFps * 0.88);
 
-      let limiter = "GPU (Limitante Gráfico)";
-      if (vramOverflow) limiter = "VRAM Esgotada (Stutter / Queda)";
-      else if (cpuCapFps < gpuFps) limiter = "CPU / Plataforma (Teto de Quadros)";
+      simState = { finalFps, baseMs: frametimeMs, vramOverflow, cpuLimited, gpuUtil };
 
-      const hasWarn = vramOverflow || cpuCapFps < gpuFps;
+      // Update VRAM bar
+      const dedPct = Math.min(100, (neededVramGb / vramGb) * 100);
+      const spillGb = Math.max(0, Number((neededVramGb - vramGb).toFixed(1)));
+      if (vramOverflow) {
+        vramDedEl.style.width = "76%";
+        vramDedEl.textContent = `VRAM ${vramGb} GB (Cheia)`;
+        vramSpillEl.style.width = "24%";
+        vramSpillEl.textContent = `+${spillGb} GB via PCIe`;
+      } else {
+        vramDedEl.style.width = `${Math.round(dedPct)}%`;
+        vramDedEl.textContent = `${neededVramGb} GB`;
+        vramSpillEl.style.width = "0%";
+        vramSpillEl.textContent = "";
+      }
+      vramBarLabel.textContent = `${neededVramGb} GB pedidos / ${vramGb} GB dedicados`;
+
+      // Update RTSS OSD
+      if (osdEl) {
+        osdEl.innerHTML = `
+          <div class="rtss-osd-item"><span>GPU USO</span><strong class="${cpuLimited ? "is-warn" : ""}">${gpuUtil}%</strong></div>
+          <div class="rtss-osd-item"><span>VRAM ALOCADA</span><strong class="${vramOverflow ? "is-warn" : ""}">${neededVramGb} / ${vramGb} GB</strong></div>
+          <div class="rtss-osd-item"><span>FPS / 1% LOW</span><strong>${finalFps} / ${onePercentLow}</strong></div>
+          <div class="rtss-osd-item"><span>FRAMETIME</span><strong class="${vramOverflow ? "is-warn" : ""}">${frametimeMs} ms</strong></div>
+        `;
+      }
+
+      let limiter = "GPU (Limitante Gráfico Ideal)";
+      if (vramOverflow) limiter = "VRAM Esgotada (Stutter PCIe)";
+      else if (cpuLimited) limiter = "CPU / Plataforma (Teto de Quadros)";
+
+      const hasWarn = vramOverflow || cpuLimited;
 
       metricsEl.innerHTML = `
         <div class="metric-card">
-          <span class="metric-label">FPS Estimado / Frametime</span>
-          <span class="metric-val ${vramOverflow ? "is-warn" : ""}">~${finalFps} FPS · ${frametimeMs} ms</span>
-          <span class="metric-sub">Resolução: ${res.toUpperCase()}</span>
+          <span class="metric-label">FPS Médio / 1% Low</span>
+          <span class="metric-val ${vramOverflow ? "is-warn" : ""}">${finalFps} FPS · 1% Low ${onePercentLow}</span>
+          <span class="metric-sub">Frametime base: ${frametimeMs} ms (${res.toUpperCase()})</span>
         </div>
         <div class="metric-card">
           <span class="metric-label">VRAM Estimada / Limite</span>
           <span class="metric-val ${vramOverflow ? "is-warn" : ""}">${neededVramGb} / ${vramGb} GB</span>
-          <span class="metric-sub">${vramOverflow ? "Acima da capacidade da GPU" : "Dentro da margem da placa"}</span>
+          <span class="metric-sub">${vramOverflow ? `Excedente de ${spillGb} GB trafegando pela RAM` : "Cabe integralmente na VRAM"}</span>
         </div>
         <div class="metric-card">
           <span class="metric-label">Fator Limitante</span>
           <span class="metric-val ${hasWarn ? "is-warn" : ""}">${limiter}</span>
-          <span class="metric-sub">CPU teto: ~${cpuCapFps} FPS</span>
+          <span class="metric-sub">Uso GPU estimado: ${gpuUtil}% · Teto CPU: ~${cpuCapFps} FPS</span>
         </div>
         <div class="metric-card">
           <span class="metric-label">Escala de Renderização</span>
@@ -199,13 +223,79 @@
         </div>
       `;
 
-      let msg = "Desempenho equilibrado para a combinação escolhida.";
+      let msg = "GPU trabalhando próxima de 99% com frametime liso — cenário equilibrado.";
       if (vramOverflow) {
-        msg = `Demanda estimada de ${neededVramGb} GB excede os ${vramGb} GB de VRAM: reduza texturas ou resolução/upscaling para evitar engasgos.`;
-      } else if (cpuCapFps < gpuFps) {
-        msg = `A GPU entregaria ~${Math.round(gpuFps)} FPS, mas o perfil de CPU limita em torno de ~${cpuCapFps} FPS neste cenário.`;
+        msg = `Demanda de ${neededVramGb} GB excede os ${vramGb} GB da GPU: picos vermelhos no gráfico mostram travadas por paginação via PCIe. Reduza texturas ou ative upscaling.`;
+      } else if (cpuLimited) {
+        msg = `GPU subutilizada (${gpuUtil}%) porque a CPU limita em torno de ~${cpuCapFps} FPS. Baixar resolução não aumenta FPS; aumente qualidade gráfica ou considere CPU/RAM mais rápidas.`;
       }
       diagEl.innerHTML = `<strong>Leitura de gargalo:</strong> ${msg}`;
+    }
+
+    function drawFrameGraph(now) {
+      if (now - lastDraw >= 95) {
+        lastDraw = now;
+        tickCount += 1;
+
+        let sample = simState.baseMs + (Math.sin(tickCount * 0.45) * 0.8 + (Math.random() - 0.5) * 1.1);
+        if (simState.cpuLimited) {
+          sample += Math.random() < 0.22 ? 4.5 + Math.random() * 5 : 0;
+        }
+        if (simState.vramOverflow && tickCount % 13 === 0) {
+          sample = simState.baseMs + 34 + Math.random() * 38;
+        }
+        sample = Math.max(4, Math.min(95, sample));
+        history.push(sample);
+        if (history.length > 88) history.shift();
+
+        const ctx = canvas.getContext("2d");
+        const c = window.GGRTopicCore.getThemeColors();
+        const w = canvas.width;
+        const h = canvas.height;
+        const pad = { l: 42, r: 16, t: 16, b: 22 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = c.bgPage;
+        ctx.fillRect(0, 0, w, h);
+
+        const maxMs = 80;
+        const yFor = (ms) => pad.t + (1 - Math.min(maxMs, ms) / maxMs) * plotH;
+
+        // Reference dashed lines: 16.7ms (60 FPS) & 33.3ms (30 FPS)
+        ctx.setLineDash([4, 4]);
+        [16.7, 33.3, 60].forEach((ref) => {
+          const y = yFor(ref);
+          ctx.strokeStyle = c.borderColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(w - pad.r, y);
+          ctx.stroke();
+          ctx.fillStyle = c.textMuted;
+          ctx.font = "10px monospace";
+          ctx.fillText(`${Math.round(ref)}ms`, 6, y + 3);
+        });
+        ctx.setLineDash([]);
+
+        // Frametime polyline
+        for (let i = 1; i < history.length; i += 1) {
+          const x1 = pad.l + ((i - 1) / (history.length - 1)) * plotW;
+          const x2 = pad.l + (i / (history.length - 1)) * plotW;
+          const y1 = yFor(history[i - 1]);
+          const y2 = yFor(history[i]);
+          const isSpike = history[i] > simState.baseMs * 1.8 || history[i] > 38;
+
+          ctx.strokeStyle = isSpike ? c.accentRed : c.textPrimary;
+          ctx.lineWidth = isSpike ? 2.5 : 2;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+      }
+      requestAnimationFrame(drawFrameGraph);
     }
 
     [vramEl, tierEl, resEl, texEl, cpuEl, scaleEl].forEach((el) => {
@@ -218,6 +308,7 @@
       tierEl.value = "mid";
       resEl.value = "4k";
       texEl.value = "ultra";
+      cpuEl.value = "balanced";
       scaleEl.value = "0";
       update();
     });
@@ -243,18 +334,19 @@
     });
 
     update();
+    requestAnimationFrame(drawFrameGraph);
   }
 
-  function initSymptoms() {
+  function initSymptoms(data) {
     const tabsEl = document.getElementById("symptom-tabs");
     const outEl = document.getElementById("symptom-output");
     if (!tabsEl || !outEl) return;
 
     function selectSym(key) {
-      const item = data.symptoms[key];
+      const item = data.symptoms?.[key] || FALLBACK_CONTENT.symptoms[key];
       if (!item) return;
 
-      tabsEl.querySelectorAll(".symptom-tab").forEach((t) => {
+      tabsEl.querySelectorAll(".tab-btn").forEach((t) => {
         t.classList.toggle("is-active", t.dataset.sym === key);
       });
 
@@ -262,7 +354,7 @@
     }
 
     tabsEl.addEventListener("click", (e) => {
-      const tab = e.target.closest(".symptom-tab");
+      const tab = e.target.closest(".tab-btn");
       if (!tab) return;
       selectSym(tab.dataset.sym);
     });
@@ -270,162 +362,32 @@
     selectSym("vram-spike");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
     initGpuSim();
-    initSymptoms();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    initSymptoms(data);
+
+    core.mountTopicShell({
+      slug: "gpu-vram-e-gargalos",
+      checklist: {
+        badge: "DIAGNÓSTICO GPU & VRAM",
+        heading: "Checklist de Gargalo em Jogo",
+        items: [
+          { id: "gpu-uso", title: "Observar Uso de GPU no Overlay", detail: "GPU em 97–100% indica limite gráfico; GPU abaixo de 80% sem V-Sync/cap sugere limite de CPU/RAM." },
+          { id: "gpu-vram", title: "Checar VRAM Dedicada vs. Alocada", detail: "Se o jogo estourar a VRAM física, reduza Texturas/Sombras em um degrau." },
+          { id: "gpu-teste-res", title: "Teste A/B de Resolução", detail: "Baixar resolução e não ganhar FPS confirma gargalo de CPU ou limite da engine." },
+          { id: "gpu-frametime", title: "Monitorar Gráfico de Frametime", detail: "Picos altos em ms importam mais para a fluidez percebida do que a média de FPS." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "gpu-vram-e-gargalos");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

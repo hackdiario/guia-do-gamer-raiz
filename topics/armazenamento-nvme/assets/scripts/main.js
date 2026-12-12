@@ -3,230 +3,261 @@
     matrix: {
       "gamer-main": {
         title: "SSD Principal (Sistema Operacional + Jogos)",
-        detail: "Um bom NVMe PCIe Gen4 x4 (com DRAM ou HMB sólido) oferece ótimo equilíbrio entre preço, velocidade e disponibilidade. Para jogos, a transição de HDD ou SATA para NVMe traz o salto mais perceptível; entre Gen4 e Gen5, o ganho em carregamento de fases costuma ser modesto."
+        detail: "Um bom NVMe PCIe Gen4 x4 (com DRAM ou HMB sólido) oferece ótimo equilíbrio entre preço, velocidade e disponibilidade."
       },
       "library-extra": {
         title: "Expansão de Biblioteca de Jogos e Arquivos",
-        detail: "Avalie custo por terabyte e slots disponíveis. Um SSD NVMe Gen3/Gen4 secundário ou até um SSD SATA (quando os slots M.2 já estão ocupados) atende bem bibliotecas grandes, lembrando de verificar possíveis compartilhamentos de portas no manual da placa-mãe."
+        detail: "Avalie custo por terabyte e slots disponíveis. Um SSD NVMe Gen3/Gen4 secundário ou SSD SATA atende bem bibliotecas grandes."
       },
       "creator-heavy": {
         title: "Transferência Frequente de Arquivos Grandes e Produção",
-        detail: "Priorize controladoras capazes de sustentar escritas longas, cache DRAM (ou boa gestão de SLC cache/HMB) e dissipação térmica adequada para evitar queda de velocidade por superaquecimento."
+        detail: "Priorize controladoras capazes de sustentar escritas longas, cache DRAM e dissipação térmica adequada."
       }
     },
-    xrays: [
-      {
-        question: "Dobrar a velocidade sequencial do SSD (ex.: 7.000 MB/s para 14.000 MB/s) corta o tempo de carregamento de jogos pela metade?",
-        answer: "Não. Carregar um jogo envolve descompressão, preparo de texturas/shaders, CPU e GPU — não apenas leitura sequencial bruta do drive."
-      },
-      {
-        question: "SSD NVMe DRAM-less é sempre ruim?",
-        answer: "Não. Modelos DRAM-less com HMB (Host Memory Buffer) funcionam bem para uso cotidiano e jogos, embora SSDs com DRAM costumem lidar melhor com escritas intensas e sustentadas."
-      },
-      {
-        question: "Aumentar o espaço livre do SSD não faz diferença?",
-        answer: "Manter margem livre ajuda a controladora no garbage collection, wear leveling e manutenção de cache SLC, evitando degradação quando o drive fica quase 100% cheio."
-      }
-    ],
-    quiz: [
-      {
-        id: "q1",
-        prompt: "Qual é o limite prático aproximado de transferência da interface SATA III em comparação a um SSD NVMe PCIe Gen4 x4?",
-        options: [
-          "SATA III fica em torno de 500–600 MB/s, enquanto NVMe Gen4 x4 alcança cerca de 6.500–7.400 MB/s",
-          "SATA III alcança 12.000 MB/s e NVMe Gen4 fica em 550 MB/s",
-          "Ambos têm a mesma banda máxima de 600 MB/s"
-        ],
-        correct: 0,
-        explanation: "SATA III é limitado a ~6 Gbps (~550–600 MB/s reais), enquanto NVMe PCIe Gen4 x4 oferece largura de banda muito superior."
-      },
-      {
-        id: "q2",
-        prompt: "O que é HMB (Host Memory Buffer) em um SSD NVMe sem chip DRAM próprio?",
-        options: [
-          "Recurso que permite ao SSD utilizar uma pequena porção da memória RAM do sistema via PCIe",
-          "Um tipo de cabo de energia extra para o slot M.2",
-          "Uma ventoinha acoplada à placa-mãe"
-        ],
-        correct: 0,
-        explanation: "HMB usa uma pequena fatia da RAM do host para auxiliar no mapeamento de endereços em drives DRAM-less."
-      },
-      {
-        id: "q3",
-        prompt: "Por que dissipadores em SSDs NVMe de alta velocidade são relevantes em cargas longas?",
-        options: [
-          "Para reduzir o risco de thermal throttling da controladora sob uso contínuo",
-          "Para aumentar a capacidade de gigabytes do SSD",
-          "Para converter sinais SATA em USB"
-        ],
-        correct: 0,
-        explanation: "Controladoras sob transferência pesada aquecem e podem reduzir a velocidade para se proteger caso superaqueçam."
-      }
-    ],
-    references: [
-      {
-        category: "Padrões e Tecnologia",
-        items: [
-          {
-            title: "NVM Express (NVMe) Organization",
-            url: "https://nvmexpress.org/",
-            note: "Especificações oficiais do protocolo NVMe sobre PCIe."
-          },
-          {
-            title: "Microsoft — DirectStorage Overview",
-            url: "https://learn.microsoft.com/en-us/gaming/windows/directstorage",
-            note: "Documentação sobre carregamento moderno de ativos de jogos via GPU/NVMe."
-          }
-        ]
-      },
-      {
-        category: "Benchmarks e Análises",
-        items: [
-          {
-            title: "TechPowerUp — SSD Reviews & Storage Benchmarks",
-            url: "https://www.techpowerup.com/review/?category=SSDs",
-            note: "Testes de leitura/escrita, latência, cache e temperaturas de SSDs."
-          },
-          {
-            title: "Tom's Hardware — Best SSDs & Storage Testing",
-            url: "https://www.tomshardware.com/reviews/best-ssds,3891.html",
-            note: "Guias e testes práticos de unidades NVMe e SATA."
-          }
-        ]
-      }
-    ]
+    xrays: [],
+    quiz: [],
+    references: []
   };
 
   let data = FALLBACK_CONTENT;
 
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
-  function initSsdSim() {
+  function initSsdBench() {
     const typeEl = document.getElementById("ssd-type");
     const cacheEl = document.getElementById("ssd-cache");
-    const workEl = document.getElementById("ssd-workload");
+    const fillEl = document.getElementById("ssd-fill");
     const coolEl = document.getElementById("ssd-heatsink");
 
+    const fillVal = document.getElementById("ssd-fill-val");
     const coolVal = document.getElementById("ssd-cool-val");
     const metricsEl = document.getElementById("ssd-metrics");
     const diagEl = document.getElementById("ssd-diag");
+    const canvas = document.getElementById("ssd-bench-canvas");
+    const badgeEl = document.getElementById("ssd-bench-badge");
 
+    const btnBench = document.getElementById("ssd-cmd-bench");
     const btnGen4 = document.getElementById("ssd-cmd-gen4");
+    const btnQlc = document.getElementById("ssd-cmd-qlc");
     const btnGen5 = document.getElementById("ssd-cmd-gen5");
-    const btnSata = document.getElementById("ssd-cmd-sata");
 
-    if (!typeEl || !metricsEl) return;
+    if (!typeEl || !metricsEl || !canvas) return;
 
-    const baseSpeedMap = { sata: 550, gen3: 3400, gen4: 7000, gen5: 12000 };
-    const baseTempMap = { sata: 42, gen3: 52, gen4: 62, gen5: 74 };
+    const baseRead = { sata: 550, gen3: 3400, gen4: 7000, gen5: 12000 };
+    const slcWrite = { sata: 520, gen3: 2900, gen4: 5800, gen5: 10200 };
+    const baseTemp = { sata: 40, gen3: 52, gen4: 61, gen5: 73 };
 
-    function update() {
+    let benchProgress = 120; // GB written shown (0..120)
+    let animId = null;
+
+    function buildCurve() {
       const type = typeEl.value;
       const cache = cacheEl.value;
-      const workload = workEl.value;
+      const fillPct = Number(fillEl.value);
       const coolPct = Number(coolEl.value) / 100;
 
-      coolVal.textContent = coolPct >= 0.75 ? "Alto" : coolPct >= 0.5 ? "Médio" : "Baixo";
+      const peakW = slcWrite[type] || 5800;
+      const freeRatio = (100 - fillPct) / 100;
+      // Dynamic SLC cache shrinks as drive fills up!
+      const slcWindowGb = type === "sata" ? 20 : Math.max(12, Math.round((cache === "qlc" ? 55 : 75) * freeRatio));
+      const postSlcSpeed =
+        type === "sata"
+          ? (cache === "qlc" ? 180 : 420)
+          : cache === "qlc"
+            ? Math.round(peakW * 0.065) // QLC speed cliff (~250-380 MB/s)
+            : cache === "hmb"
+              ? Math.round(peakW * 0.28)
+              : Math.round(peakW * 0.42);
 
-      const seqSpeed = baseSpeedMap[type] || 7000;
-      const cacheFactor = cache === "dram" ? 1.0 : cache === "hmb" ? 0.92 : 0.78;
-      const sustainedWrite = Math.round(seqSpeed * 0.45 * cacheFactor * (workload === "transfer" ? 0.72 : 1.0));
+      const thermalThresholdGb = coolPct <= 0.25 && (type === "gen4" || type === "gen5")
+        ? (type === "gen5" ? 38 : 74)
+        : 999;
 
-      const workloadHeat = workload === "transfer" ? 12 : 4;
-      const controllerTemp = Math.max(
-        32,
-        Math.round(baseTempMap[type] + workloadHeat - coolPct * 14 + (cache === "nodram" ? 3 : 0))
-      );
-      const isHot = controllerTemp >= 78;
+      const points = [];
+      for (let gb = 0; gb <= 120; gb += 2) {
+        let speed = peakW;
+        if (gb > slcWindowGb) {
+          const blend = Math.min(1, (gb - slcWindowGb) / 8);
+          speed = peakW - (peakW - postSlcSpeed) * blend;
+        }
+        if (gb > thermalThresholdGb) {
+          speed = Math.min(speed, type === "gen5" ? 1450 : 1200);
+        }
+        const temp = Math.round(baseTemp[type] + Math.min(26, (gb / 120) * (type === "gen5" ? 28 : 18)) - coolPct * 15);
+        points.push({ gb, speed, temp });
+      }
 
-      // Tempo relativo ilustrativo para carregar um pacote de 60 GB considerando CPU/descompressão
-      const rawReadFactor = type === "sata" ? 1.0 : type === "gen3" ? 0.52 : type === "gen4" ? 0.36 : 0.31;
-      const loadSeconds =
-        workload === "game"
-          ? (24 * rawReadFactor * (isHot ? 1.15 : 1.0)).toFixed(1)
-          : ((60 * 1024) / Math.max(250, sustainedWrite)).toFixed(1);
+      const controllerMaxTemp = points[points.length - 1].temp;
+      const isHot = controllerMaxTemp >= 78;
+      const avgSpeed = Math.round(points.reduce((a, p) => a + p.speed, 0) / points.length);
+      const copyTimeSec = ((120 * 1024) / Math.max(150, avgSpeed)).toFixed(1);
+      const gameLoadSec = (type === "sata" ? 22.5 : type === "gen3" ? 12.1 : type === "gen4" ? 9.4 : 8.7).toFixed(1);
+
+      return {
+        type,
+        cache,
+        fillPct,
+        coolPct,
+        peakRead: baseRead[type],
+        peakW,
+        slcWindowGb,
+        postSlcSpeed,
+        controllerMaxTemp,
+        isHot,
+        avgSpeed,
+        copyTimeSec,
+        gameLoadSec,
+        points
+      };
+    }
+
+    function drawChart(upToGb) {
+      const ctx = canvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const info = buildCurve();
+      const w = canvas.width;
+      const h = canvas.height;
+      const padL = 56, padR = 16, padT = 16, padB = 26;
+      const uw = w - padL - padR;
+      const uh = h - padT - padB;
+      const maxY = Math.max(1200, info.peakW * 1.12);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = c.borderColor;
+      ctx.lineWidth = 1;
+      [0.25, 0.5, 0.75, 1.0].forEach((f) => {
+        const y = padT + (1 - f) * uh;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillStyle = c.textMuted;
+        ctx.font = "10px monospace";
+        ctx.fillText(`${Math.round(maxY * f)}`, 4, y + 3);
+      });
+
+      // SLC Window marker
+      if (info.slcWindowGb <= 120) {
+        const sx = padL + (info.slcWindowGb / 120) * uw;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = c.accentRed;
+        ctx.beginPath();
+        ctx.moveTo(sx, padT);
+        ctx.lineTo(sx, padT + uh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = c.accentRed;
+        ctx.font = "10px monospace";
+        ctx.fillText(`Fim Cache SLC (~${info.slcWindowGb} GB)`, Math.min(w - 135, sx + 4), padT + 12);
+      }
+
+      // Curve
+      const visible = info.points.filter((p) => p.gb <= upToGb);
+      if (visible.length > 1) {
+        ctx.strokeStyle = (info.cache === "qlc" || info.isHot) ? c.accentRed : c.textPrimary;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        visible.forEach((p, idx) => {
+          const x = padL + (p.gb / 120) * uw;
+          const y = padT + (1 - p.speed / maxY) * uh;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const last = visible[visible.length - 1];
+        const lx = padL + (last.gb / 120) * uw;
+        const ly = padT + (1 - last.speed / maxY) * uh;
+        ctx.fillStyle = c.accentRed;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        badgeEl.textContent = `${last.gb} GB · ${Math.round(last.speed)} MB/s · ${last.temp}°C`;
+      }
+
+      ctx.fillStyle = c.textMuted;
+      ctx.font = "10px monospace";
+      ctx.fillText("0 GB", padL, h - 7);
+      ctx.fillText("60 GB", padL + uw * 0.48, h - 7);
+      ctx.fillText("120 GB", w - 42, h - 7);
+    }
+
+    function update() {
+      const info = buildCurve();
+      fillVal.textContent = `${info.fillPct}%`;
+      coolVal.textContent = info.coolPct >= 0.75 ? "Alto" : info.coolPct >= 0.5 ? "Médio" : "Baixo";
 
       metricsEl.innerHTML = `
         <div class="metric-card">
-          <span class="metric-label">Leitura Sequencial (Pico)</span>
-          <span class="metric-val">${seqSpeed.toLocaleString("pt-BR")} MB/s</span>
-          <span class="metric-sub">Interface: ${type.toUpperCase()}</span>
+          <span class="metric-label">Leitura / Pico SLC</span>
+          <span class="metric-val">${info.peakRead.toLocaleString("pt-BR")} / ${info.peakW.toLocaleString("pt-BR")} MB/s</span>
+          <span class="metric-sub">Janela SLC atual: ~${info.slcWindowGb} GB</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Escrita Sustentada Est.</span>
-          <span class="metric-val">${sustainedWrite.toLocaleString("pt-BR")} MB/s</span>
-          <span class="metric-sub">Cache: ${cache.toUpperCase()}</span>
+          <span class="metric-label">Escrita Pós-Cache (120 GB)</span>
+          <span class="metric-val ${info.cache === "qlc" ? "is-warn" : ""}">${info.postSlcSpeed.toLocaleString("pt-BR")} MB/s</span>
+          <span class="metric-sub">Cópia de 120 GB: ~${info.copyTimeSec}s</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Temp. Controladora</span>
-          <span class="metric-val ${isHot ? "is-warn" : ""}">${controllerTemp}°C</span>
-          <span class="metric-sub">${isHot ? "Risco de throttling térmico" : "Faixa térmica segura"}</span>
+          <span class="metric-label">Temp. Controladora (Pico)</span>
+          <span class="metric-val ${info.isHot ? "is-warn" : ""}">${info.controllerMaxTemp}°C</span>
+          <span class="metric-sub">${info.isHot ? "Throttling térmico ativo!" : "Dissipação sob controle"}</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">${workload === "game" ? "Carga de Cena (Est.)" : "Cópia 60 GB (Est.)"}</span>
-          <span class="metric-val">${loadSeconds}s</span>
-          <span class="metric-sub">${workload === "game" ? "Inclui processamento/descompressão" : "Baseado em escrita sustentada"}</span>
+          <span class="metric-label">Carregamento de Jogo</span>
+          <span class="metric-val">${info.gameLoadSec}s</span>
+          <span class="metric-sub">Gen4 vs Gen5 diferem pouco em games</span>
         </div>
       `;
 
-      let note = "Desempenho consistente para o cenário selecionado.";
-      if (isHot) {
-        note = "Controladora aquecida: adicione ou melhore o dissipador térmico e o fluxo de ar no gabinete.";
-      } else if (type === "gen5" && workload === "game") {
-        note = "Em jogos, um bom Gen4 costuma ter tempo de carregamento muito próximo ao Gen5 com menor calor.";
+      let note = "Cache SLC e temperatura equilibrados para o perfil selecionado.";
+      if (info.cache === "qlc" && info.fillPct >= 70) {
+        note = `SSD QLC com ${info.fillPct}% de uso encolhe o cache SLC para ~${info.slcWindowGb} GB e despenca para ${info.postSlcSpeed} MB/s em cópias grandes.`;
+      } else if (info.isHot) {
+        note = `Controladora chegou a ${info.controllerMaxTemp}°C sem dissipador suficiente — velocidade derrubada por thermal throttling.`;
+      } else if (info.type === "gen5") {
+        note = "Gen5 brilha em cópias de vídeo/datasets enormes; em telas de loading de jogos, Gen4 entrega quase o mesmo tempo.";
       }
       diagEl.innerHTML = `<strong>Leitura prática:</strong> ${note}`;
+
+      if (benchProgress >= 120) drawChart(120);
     }
 
-    [typeEl, cacheEl, workEl, coolEl].forEach((el) => {
+    function runBenchmark() {
+      if (animId) cancelAnimationFrame(animId);
+      benchProgress = 2;
+      function step() {
+        benchProgress = Math.min(120, benchProgress + 2.5);
+        drawChart(benchProgress);
+        if (benchProgress < 120) {
+          animId = requestAnimationFrame(step);
+        }
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    [typeEl, cacheEl, fillEl, coolEl].forEach((el) => {
       el.addEventListener("input", update);
       el.addEventListener("change", update);
     });
 
+    btnBench?.addEventListener("click", runBenchmark);
     btnGen4?.addEventListener("click", () => {
-      typeEl.value = "gen4";
-      cacheEl.value = "dram";
-      workEl.value = "game";
-      coolEl.value = "50";
-      update();
+      typeEl.value = "gen4"; cacheEl.value = "dram"; fillEl.value = "40"; coolEl.value = "75";
+      update(); runBenchmark();
     });
-
+    btnQlc?.addEventListener("click", () => {
+      typeEl.value = "gen4"; cacheEl.value = "qlc"; fillEl.value = "85"; coolEl.value = "50";
+      update(); runBenchmark();
+    });
     btnGen5?.addEventListener("click", () => {
-      typeEl.value = "gen5";
-      cacheEl.value = "dram";
-      workEl.value = "transfer";
-      coolEl.value = "75";
-      update();
+      typeEl.value = "gen5"; cacheEl.value = "dram"; fillEl.value = "35"; coolEl.value = "0";
+      update(); runBenchmark();
     });
 
-    btnSata?.addEventListener("click", () => {
-      typeEl.value = "sata";
-      cacheEl.value = "dram";
-      workEl.value = "game";
-      coolEl.value = "50";
-      update();
-    });
-
+    document.addEventListener("ggr-theme-change", () => drawChart(benchProgress));
     update();
   }
 
@@ -236,181 +267,46 @@
     if (!tabsEl || !outEl) return;
 
     function selectProfile(key) {
-      const item = data.matrix[key];
+      const item = data.matrix?.[key];
       if (!item) return;
-
-      tabsEl.querySelectorAll(".matrix-tab").forEach((t) => {
-        t.classList.toggle("is-active", t.dataset.profile === key);
-      });
-
+      tabsEl.querySelectorAll(".matrix-tab").forEach((t) => t.classList.toggle("is-active", t.dataset.profile === key));
       outEl.innerHTML = `<strong>${item.title}:</strong> ${item.detail}`;
     }
 
     tabsEl.addEventListener("click", (e) => {
       const tab = e.target.closest(".matrix-tab");
-      if (!tab) return;
-      selectProfile(tab.dataset.profile);
+      if (tab) selectProfile(tab.dataset.profile);
     });
 
     selectProfile("gamer-main");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
-    initSsdSim();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    data = await core.loadTopicContent(FALLBACK_CONTENT);
+
+    initSsdBench();
     initMatrix();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+
+    core.mountTopicShell({
+      slug: "armazenamento-nvme",
+      checklist: {
+        badge: "INSTALAÇÃO E SAÚDE DO SSD",
+        heading: "Checklist de Bancada para SSD M.2 / SATA",
+        items: [
+          { id: "ssd-m2cpu", title: "Usar o Slot M.2_1 da CPU", detail: "Instalar o SSD principal no slot ligado direto ao processador para menor latência." },
+          { id: "ssd-peel", title: "Remover Filme do Thermal Pad", detail: "Tirar o plástico azul/transparente do dissipador da placa-mãe antes de fechar sobre o NVMe." },
+          { id: "ssd-standoff", title: "Espaçador M.2 2280 Nivelado", detail: "Parafusar sobre o pino espaçador sem entortar o PCB do SSD." },
+          { id: "ssd-margin", title: "Deixar 15%–20% de Espaço Livre", detail: "Evita que o cache SLC dinâmico encolha e degrade gravações e atualizações de jogos." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "armazenamento-nvme");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

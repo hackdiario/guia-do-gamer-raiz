@@ -97,30 +97,6 @@
     ]
   };
 
-  let data = FALLBACK_CONTENT;
-
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
   function initCpuSim() {
     const ipcEl = document.getElementById("cpu-ipc");
     const clockEl = document.getElementById("cpu-clock");
@@ -131,12 +107,26 @@
     const clockVal = document.getElementById("cpu-clock-val");
     const metricsEl = document.getElementById("cpu-metrics");
     const diagEl = document.getElementById("cpu-diag");
+    const badgeEl = document.getElementById("cpu-cache-badge");
+    const canvas = document.getElementById("cpu-cache-canvas");
 
     const btnEsports = document.getElementById("cpu-cmd-esports");
+    const btnHybrid = document.getElementById("cpu-cmd-hybrid");
     const btnBg = document.getElementById("cpu-cmd-bg");
     const btnReset = document.getElementById("cpu-cmd-reset");
 
-    if (!ipcEl || !metricsEl) return;
+    if (!ipcEl || !metricsEl || !canvas) return;
+
+    let simState = {
+      hitRate: 0.84,
+      cache: "mid",
+      bg: "clean",
+      isHybrid: false
+    };
+
+    // Animated memory fetch packets
+    const packets = [];
+    let spawnTimer = 0;
 
     function update() {
       const ipc = Number(ipcEl.value);
@@ -147,16 +137,39 @@
       ipcVal.textContent = `${ipc.toFixed(2)}x`;
       clockVal.textContent = `${clock.toFixed(1)} GHz`;
 
-      const cacheMult = cache === "high" ? 1.14 : cache === "mid" ? 1.04 : 0.94;
-      const bgMult = bg === "clean" ? 1.0 : bg === "stream" ? 0.92 : 0.78;
+      const cacheMult = cache === "high" ? 1.17 : cache === "hybrid" ? 1.07 : cache === "mid" ? 1.04 : 0.92;
+      const hitRate = cache === "high" ? 0.94 : cache === "hybrid" ? 0.87 : cache === "mid" ? 0.82 : 0.68;
+      const isHybrid = cache === "hybrid";
 
-      // Índice ilustrativo normalizado (referência 1.00x IPC @ 4.8 GHz, cache mid, carga clean = 100)
+      // Hybrid E-cores absorb background loads better
+      let bgMult = 1.0;
+      if (bg === "stream") bgMult = isHybrid ? 0.97 : 0.91;
+      else if (bg === "heavy") bgMult = isHybrid ? 0.91 : 0.78;
+
+      const avgLatencyNs = Math.round(hitRate * 11 + (1 - hitRate) * 72);
       const rawIndex = (ipc * clock * cacheMult * bgMult) / (1.0 * 4.8 * 1.04);
       const perfIndex = Math.round(rawIndex * 100);
-      const estCpuCapFps = Math.max(45, Math.round(perfIndex * 1.35));
+      const estCpuCapFps = Math.max(45, Math.round(perfIndex * 1.38));
+
+      simState = { hitRate, cache, bg, isHybrid };
 
       const isHeavyBg = bg === "heavy";
-      const stabilityLabel = isHeavyBg ? "Possível oscilação em mínimas" : "Estável para carga atual";
+      const stabilityLabel = isHeavyBg && !isHybrid
+        ? "Contenção de threads em fundo"
+        : isHybrid && bg !== "clean"
+          ? "E-Cores absorvendo carga de fundo"
+          : "Estável para carga atual";
+
+      if (badgeEl) {
+        badgeEl.textContent = `Hit Cache L1/L2/L3: ${Math.round(hitRate * 100)}% · Latência efetiva: ~${avgLatencyNs} ns`;
+      }
+
+      const cacheTitle = {
+        low: "16 MB L3",
+        mid: "32 MB L3",
+        hybrid: "Híbrido (P+E)",
+        high: "96 MB (3D V-Cache)"
+      }[cache];
 
       metricsEl.innerHTML = `
         <div class="metric-card">
@@ -167,27 +180,152 @@
         <div class="metric-card">
           <span class="metric-label">Teto Estimado de CPU</span>
           <span class="metric-val">~${estCpuCapFps} FPS</span>
-          <span class="metric-sub">Em cenários limitados por CPU</span>
+          <span class="metric-sub">Cenários limitados por CPU</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Perfil de Cache L3</span>
-          <span class="metric-val">${cache === "high" ? "Amplo / V-Cache" : cache === "mid" ? "Intermediário" : "Padrão"}</span>
-          <span class="metric-sub">Multiplicador cache: ${cacheMult.toFixed(2)}x</span>
+          <span class="metric-label">Eficiência de Cache L3</span>
+          <span class="metric-val">${cacheTitle}</span>
+          <span class="metric-sub">Acerto: ${Math.round(hitRate * 100)}% · Latência ~${avgLatencyNs} ns</span>
         </div>
         <div class="metric-card">
-          <span class="metric-label">Carga em Segundo Plano</span>
-          <span class="metric-val ${isHeavyBg ? "is-warn" : ""}">${bg === "clean" ? "Leve" : bg === "stream" ? "Moderada" : "Pesada"}</span>
+          <span class="metric-label">Escalonamento &amp; Fundo</span>
+          <span class="metric-val ${isHeavyBg && !isHybrid ? "is-warn" : ""}">${bg === "clean" ? "Jogo Puro" : bg === "stream" ? "Stream / Mundo Aberto" : "Fundo Pesado"}</span>
           <span class="metric-sub">${stabilityLabel}</span>
         </div>
       `;
 
-      let note = "Combinação equilibrada entre IPC, frequência e cache.";
-      if (isHeavyBg) {
-        note = "Tarefas pesadas em segundo plano reduzem recursos livres e podem elevar picos de frametime.";
-      } else if (cache === "high" && perfIndex >= 115) {
-        note = "Cache amplo somado a bom IPC/clock favorece consistência de quadros em títulos sensíveis à memória/cache.";
+      let note = "Equilíbrio saudável entre IPC, frequência e acertos em cache.";
+      if (cache === "high") {
+        note = "Com 96 MB de 3D V-Cache, quase todas as estruturas do jogo ficam no L3 (~12 ns), evitando viagens lentas até a RAM (~72 ns) e elevando o 1% Low.";
+      } else if (isHybrid && bg !== "clean") {
+        note = "Arquitetura híbrida isola o jogo nos P-Cores enquanto os E-Cores absorvem captura/compilação em segundo plano.";
+      } else if (isHeavyBg) {
+        note = "Tarefas pesadas em fundo disputam os mesmos núcleos do jogo e sujam o cache L3, elevando picos de frametime.";
+      } else if (cache === "low") {
+        note = "Cache L3 menor gera mais 'Cache Miss' (pacotes vermelhos indo até a RAM), aumentando a dependência de RAM rápida/baixa latência.";
       }
       diagEl.innerHTML = `<strong>Leitura técnica:</strong> ${note}`;
+    }
+
+    function drawLab(now) {
+      const ctx = canvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Spawn new data fetch packet
+      if (now - spawnTimer > 210) {
+        spawnTimer = now;
+        const isMiss = Math.random() > simState.hitRate;
+        packets.push({
+          x: 92,
+          dir: 1,
+          isMiss,
+          targetX: isMiss ? 625 : 400,
+          done: false
+        });
+        if (packets.length > 16) packets.shift();
+      }
+
+      packets.forEach((p) => {
+        const speed = p.isMiss ? 5.2 : 6.4;
+        p.x += p.dir * speed;
+        if (p.dir === 1 && p.x >= p.targetX) p.dir = -1;
+        if (p.dir === -1 && p.x <= 92) p.done = true;
+      });
+      for (let i = packets.length - 1; i >= 0; i -= 1) {
+        if (packets[i].done) packets.splice(i, 1);
+      }
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      // Top section: Memory Hierarchy Nodes
+      const nodes = [
+        { x: 24, w: 96, title: "NÚCLEO CPU", sub: "IPC + Clock" },
+        { x: 165, w: 105, title: "L1 / L2", sub: "~1–4 ns" },
+        { x: 315, w: 135, title: simState.cache === "high" ? "L3 3D V-CACHE" : "CACHE L3", sub: `${Math.round(simState.hitRate * 100)}% Hit · ~12 ns` },
+        { x: 565, w: 170, title: "RAM DDR", sub: "Cache Miss (~72 ns)" }
+      ];
+
+      ctx.strokeStyle = c.borderColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(120, 56);
+      ctx.lineTo(565, 56);
+      ctx.stroke();
+
+      nodes.forEach((n, idx) => {
+        ctx.fillStyle = c.bgSurface;
+        ctx.strokeStyle = idx === 2 && simState.cache === "high" ? c.accentRed : c.borderStrong;
+        ctx.lineWidth = idx === 2 && simState.cache === "high" ? 2 : 1.3;
+        ctx.fillRect(n.x, 24, n.w, 62);
+        ctx.strokeRect(n.x, 24, n.w, 62);
+
+        ctx.fillStyle = c.textPrimary;
+        ctx.font = "bold 11px monospace";
+        ctx.fillText(n.title, n.x + 10, 48);
+        ctx.fillStyle = c.textMuted;
+        ctx.font = "10px monospace";
+        ctx.fillText(n.sub, n.x + 10, 68);
+      });
+
+      // Draw packets
+      packets.forEach((p) => {
+        ctx.fillStyle = p.isMiss ? c.accentRed : c.textPrimary;
+        ctx.beginPath();
+        ctx.arc(p.x, 56, p.isMiss ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Legend for packets
+      ctx.font = "10px monospace";
+      ctx.fillStyle = c.textPrimary;
+      ctx.fillText("● Cache Hit (rápido no L3)", 24, 108);
+      ctx.fillStyle = c.accentRed;
+      ctx.fillText("● Cache Miss (viagem lenta até a RAM)", 220, 108);
+
+      // Bottom section: Core Scheduler Bars (8 slots)
+      ctx.fillStyle = c.textMuted;
+      ctx.fillText("ESCALONAMENTO DE NÚCLEOS (P-CORES / E-CORES SOB A CARGA ATUAL):", 24, 134);
+
+      const coreCount = 8;
+      const barW = (w - 48 - (coreCount - 1) * 8) / coreCount;
+      const pulse = Math.sin(now * 0.005);
+
+      for (let i = 0; i < coreCount; i += 1) {
+        const bx = 24 + i * (barW + 8);
+        const by = 146;
+        const isECore = simState.isHybrid && i >= 4;
+
+        let load = 0.25;
+        if (simState.bg === "clean") {
+          load = i === 0 ? 0.94 : i === 1 ? 0.78 : i < 4 ? 0.42 : isECore ? 0.12 : 0.2;
+        } else if (simState.bg === "stream") {
+          load = i < 4 ? 0.78 : isECore ? 0.65 : 0.48;
+        } else {
+          load = isECore ? 0.92 : i < 4 ? 0.88 : 0.82;
+        }
+        load = Math.max(0.08, Math.min(0.98, load + pulse * 0.04 * ((i % 2) ? 1 : -1)));
+
+        ctx.fillStyle = c.bgSubtle;
+        ctx.fillRect(bx, by, barW, 56);
+        ctx.strokeStyle = c.borderColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, barW, 56);
+
+        const fillH = Math.round(52 * load);
+        ctx.fillStyle = load > 0.85 && !isECore ? c.accentRed : isECore ? c.textSecondary : c.textPrimary;
+        ctx.fillRect(bx + 2, by + 54 - fillH, barW - 4, fillH);
+
+        ctx.fillStyle = c.textPrimary;
+        ctx.font = "10px monospace";
+        const label = simState.isHybrid ? (i < 4 ? `P${i}` : `E${i - 4}`) : `C${i}`;
+        ctx.fillText(`${label} ${Math.round(load * 100)}%`, bx + 6, 218);
+      }
+
+      requestAnimationFrame(drawLab);
     }
 
     [ipcEl, clockEl, cacheEl, bgEl].forEach((el) => {
@@ -200,6 +338,14 @@
       clockEl.value = "5.2";
       cacheEl.value = "high";
       bgEl.value = "clean";
+      update();
+    });
+
+    btnHybrid?.addEventListener("click", () => {
+      ipcEl.value = "1.15";
+      clockEl.value = "5.4";
+      cacheEl.value = "hybrid";
+      bgEl.value = "stream";
       update();
     });
 
@@ -217,18 +363,19 @@
     });
 
     update();
+    requestAnimationFrame(drawLab);
   }
 
-  function initScenarios() {
+  function initScenarios(data) {
     const tabsEl = document.getElementById("sched-tabs");
     const outEl = document.getElementById("sched-output");
     if (!tabsEl || !outEl) return;
 
     function selectScenario(key) {
-      const item = data.scenarios[key];
+      const item = data.scenarios?.[key] || FALLBACK_CONTENT.scenarios[key];
       if (!item) return;
 
-      tabsEl.querySelectorAll(".sched-tab").forEach((t) => {
+      tabsEl.querySelectorAll(".tab-btn").forEach((t) => {
         t.classList.toggle("is-active", t.dataset.sc === key);
       });
 
@@ -236,7 +383,7 @@
     }
 
     tabsEl.addEventListener("click", (e) => {
-      const tab = e.target.closest(".sched-tab");
+      const tab = e.target.closest(".tab-btn");
       if (!tab) return;
       selectScenario(tab.dataset.sc);
     });
@@ -244,162 +391,32 @@
     selectScenario("sim-heavy");
   }
 
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-  }
-
   async function init() {
-    initThemeSync();
-    await loadContent();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
     initCpuSim();
-    initScenarios();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    initScenarios(data);
+
+    core.mountTopicShell({
+      slug: "cpu-cache-ipc-escalonamento",
+      checklist: {
+        badge: "TELEMETRIA & ESCALONAMENTO CPU",
+        heading: "Checklist de Desempenho da CPU",
+        items: [
+          { id: "cpu-boost", title: "Validar Clock Efetivo e Temperatura", detail: "No HWiNFO64, confirmar se o clock efetivo sustenta o boost sem thermal throttling ou limite de VRM." },
+          { id: "cpu-xmp", title: "Garantir Memória Dual-Channel + XMP", detail: "RAM lenta eleva a penalidade de todo Cache Miss que precisa ir até a memória principal." },
+          { id: "cpu-bg", title: "Fechar Tarefas Pesadas em Jogo Competitivo", detail: "Atualizações, compiladores e abas pesadas disputam cache L3 e geram queda no 1% Low." },
+          { id: "cpu-power", title: "Plano de Energia Equilibrado/Desempenho", detail: "Evitar modo Economia de Energia do Windows durante sessões de jogo." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "cpu-cache-ipc-escalonamento");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

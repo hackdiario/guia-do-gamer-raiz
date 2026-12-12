@@ -383,6 +383,70 @@ a.topic-item:hover .topic-title {
   padding: 0.2rem 0.5rem;
 }
 
+.topic-progress-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.progress-chip {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+}
+
+.progress-chip.is-done {
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+  font-weight: 600;
+}
+
+.hub-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.hub-progress-track {
+  flex: 1;
+  min-width: 140px;
+  height: 4px;
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.hub-progress-fill {
+  height: 100%;
+  background-color: var(--accent-red);
+  transition: width 200ms ease;
+}
+
+.btn-reset-progress {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 0.2rem 0.55rem;
+  cursor: pointer;
+}
+
+.btn-reset-progress:hover {
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+}
+
 .empty-state {
   padding: 3rem 1rem;
   text-align: center;

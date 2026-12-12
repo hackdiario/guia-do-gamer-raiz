@@ -1,113 +1,7 @@
 (() => {
-  const FALLBACK_CONTENT = {
-    xrays: [
-      {
-        question: "Uma fonte de 1000W consome 1000W o tempo todo?",
-        answer: "Não. A fonte entrega a potência exigida pelos componentes naquele instante (mais perdas de eficiência), não o máximo nominal o tempo todo."
-      },
-      {
-        question: "Selo 80 Plus Gold garante que a fonte não é ruim?",
-        answer: "Não. Eficiência mede conversão energética em carga específica, não qualidade de filtragem de ripple, proteções (OCP/OVP/OPP) ou durabilidade de capacitores."
-      },
-      {
-        question: "Usar estabilizador melhora ou protege a fonte do PC?",
-        answer: "Em fontes modernas com PFC ativo (faixa ampla de tensão), estabilizadores criam chaveamentos lentos e podem prejudicar a fonte em vez de ajudar."
-      }
-    ],
-    quiz: [
-      {
-        id: "q1",
-        prompt: "Qual trilho concentra a maior demanda de energia em uma placa de vídeo e processador modernos?",
-        options: [
-          "Trilho +12V",
-          "Trilho -12V",
-          "Trilho +3.3VSB apenas"
-        ],
-        correct: 0,
-        explanation: "O trilho +12V alimenta CPU (EPS), GPU (PCIe / 12V-2x6) e os estágios reguladores principais."
-      },
-      {
-        id: "q2",
-        prompt: "O que ocorre quando uma GPU gera um pico transiente muito acima do TDP médio e a fonte não tem margem/excursão adequada?",
-        options: [
-          "A fonte pode desligar ou reiniciar o PC por proteção de sobrecarga/sobrecorrente",
-          "A frequência da memória RAM aumenta automaticamente",
-          "A temperatura do monitor diminui"
-        ],
-        correct: 0,
-        explanation: "Picos transientes rápidos elevam a corrente instantânea; fontes sem folga ou tolerância adequada podem desarmar."
-      },
-      {
-        id: "q3",
-        prompt: "Em um conector 12VHPWR / 12V-2x6 de GPU, qual cuidado de instalação é essencial?",
-        options: [
-          "Encaixar completamente até o travamento sem dobra brusca próxima ao conector",
-          "Deixar uma pequena folga para facilitar a ventilação",
-          "Conectar apenas metade dos pinos em GPUs acima de 200W"
-        ],
-        correct: 0,
-        explanation: "Mau encaixe ou dobra forçada na saída do conector aumenta resistência de contato e aquecimento localizado."
-      }
-    ],
-    references: [
-      {
-        category: "Padrões e Certificações",
-        items: [
-          {
-            title: "CLEAResult — 80 PLUS Program",
-            url: "https://www.clearesult.com/80plus/",
-            note: "Informações oficiais sobre níveis de certificação de eficiência energética."
-          },
-          {
-            title: "Intel — ATX Power Supply Design Guides",
-            url: "https://www.intel.com/content/www/us/en/products/docs/power-management.html",
-            note: "Diretrizes de projeto de fontes ATX e requisitos de excursão de potência."
-          }
-        ]
-      },
-      {
-        category: "Testes e Engenharia de PSU",
-        items: [
-          {
-            title: "Cybenetics — PSU Efficiency & Noise Certifications",
-            url: "https://www.cybenetics.com/",
-            note: "Avaliações de eficiência ponderada e ruído acústico de fontes."
-          },
-          {
-            title: "TechPowerUp — Power Supply Reviews",
-            url: "https://www.techpowerup.com/review/?category=Power+Supplies",
-            note: "Testes de carga, ripple, eficiência e abertura interna de fontes."
-          }
-        ]
-      }
-    ]
-  };
+  const FALLBACK_CONTENT = { xrays: [], quiz: [], references: [] };
 
-  let data = FALLBACK_CONTENT;
-
-  function initThemeSync() {
-    const toggleBtn = document.getElementById("theme-toggle");
-    if (!toggleBtn) return;
-
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") || "light";
-      const next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("ggr-theme", next);
-    });
-  }
-
-  async function loadContent() {
-    try {
-      const res = await fetch("./assets/data/content.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data = await res.json();
-    } catch {
-      data = FALLBACK_CONTENT;
-    }
-  }
-
-  function initPsuSim() {
+  function initPsuOscilloscope() {
     const wattsEl = document.getElementById("psu-watts");
     const tierEl = document.getElementById("psu-tier");
     const gpuEl = document.getElementById("psu-gpu-w");
@@ -121,22 +15,29 @@
     const ambVal = document.getElementById("psu-amb-val");
     const telemetryEl = document.getElementById("psu-telemetry");
     const diagLogEl = document.getElementById("psu-diag-log");
+    const scopeBadge = document.getElementById("psu-scope-badge");
+    const effBadge = document.getElementById("psu-eff-badge");
 
-    const svgAcW = document.getElementById("svg-ac-w");
-    const svg12vA = document.getElementById("svg-12v-a");
-    const svgGpuLoad = document.getElementById("svg-gpu-load");
-    const svgCpuLoad = document.getElementById("svg-cpu-load");
-    const svgHeatW = document.getElementById("svg-heat-w");
-    const svgPeakW = document.getElementById("svg-peak-w");
-    const svgPsuBox = document.getElementById("svg-psu-box");
+    const scopeCanvas = document.getElementById("psu-scope-canvas");
+    const effCanvas = document.getElementById("psu-eff-canvas");
 
+    const btnPulse = document.getElementById("psu-cmd-pulse");
     const btnHeavy = document.getElementById("psu-cmd-heavy");
     const btnMid = document.getElementById("psu-cmd-mid");
     const btnReset = document.getElementById("psu-cmd-reset");
 
-    if (!wattsEl || !telemetryEl) return;
+    if (!wattsEl || !telemetryEl || !scopeCanvas || !effCanvas) return;
 
-    const effMap = { bomba: 0.76, bronze: 0.85, gold: 0.90, platinum: 0.92 };
+    const effPeakMap = { bomba: 0.76, bronze: 0.85, gold: 0.90, platinum: 0.92 };
+    let pulseEnergy = 0;
+    let phase = 0;
+    let metricsState = {};
+
+    function effAtLoad(peak, pct) {
+      const x = Math.max(0.05, Math.min(1.0, pct));
+      const drop = Math.pow((x - 0.52) * 1.45, 2) * 0.065;
+      return Math.max(0.64, peak - drop);
+    }
 
     function compute() {
       const ratedW = Number(wattsEl.value);
@@ -153,62 +54,201 @@
 
       const dcSustainedW = gpuW + cpuW;
       const dcPeakW = Math.round(gpuW * spikeMult + cpuW * 1.1);
-      const eff = effMap[tier] || 0.88;
+      const loadRatio = dcSustainedW / ratedW;
+      const loadPct = Math.round(loadRatio * 100);
+      const eff = effAtLoad(effPeakMap[tier] || 0.88, loadRatio);
       const acDrawW = Math.round(dcSustainedW / eff);
       const heatW = Math.max(0, acDrawW - dcSustainedW);
 
-      const useful12vW = tier === "bomba" ? ratedW * 0.75 : ratedW * 0.98;
-      const loadPct = Math.round((dcSustainedW / ratedW) * 100);
+      const useful12vW = tier === "bomba" ? ratedW * 0.72 : ratedW * 0.98;
       const current12vA = (dcSustainedW / 12).toFixed(1);
 
-      const isOverloadSustained = dcSustainedW > useful12vW;
-      const isPeakRisk = dcPeakW > ratedW * (tier === "bomba" ? 1.05 : 1.35);
+      const isOverload = dcSustainedW > useful12vW;
+      const ocpThreshold = ratedW * (tier === "bomba" ? 1.02 : tier === "bronze" ? 1.25 : 1.85);
+      const isPeakTrip = dcPeakW > ocpThreshold;
       const isBomba = tier === "bomba";
-      const hasWarn = isOverloadSustained || isPeakRisk || isBomba || loadPct > 85;
+      const hasWarn = isOverload || isPeakTrip || isBomba || loadPct > 85;
+
+      metricsState = {
+        ratedW,
+        tier,
+        dcSustainedW,
+        dcPeakW,
+        loadRatio,
+        loadPct,
+        eff,
+        isOverload,
+        isPeakTrip,
+        isBomba
+      };
 
       telemetryEl.innerHTML = `
         <div class="telemetry-card">
           <span class="telemetry-label">Carga DC / Rede AC</span>
-          <span class="telemetry-value ${isOverloadSustained ? "is-warn" : ""}">${dcSustainedW} W / ${acDrawW} W</span>
+          <span class="telemetry-value ${isOverload ? "is-warn" : ""}">${dcSustainedW} W / ${acDrawW} W</span>
           <span class="telemetry-sub">Utilização: ${loadPct}% da nominal</span>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">Corrente +12V / Calor</span>
           <span class="telemetry-value ${heatW > 85 ? "is-warn" : ""}">${current12vA} A / ${heatW} W</span>
-          <span class="telemetry-sub">Eficiência estimada: ${Math.round(eff * 100)}%</span>
+          <span class="telemetry-sub">Eficiência no ponto: ${(eff * 100).toFixed(1)}%</span>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">Pico Transiente Estimado</span>
-          <span class="telemetry-value ${isPeakRisk ? "is-warn" : ""}">${dcPeakW} W</span>
-          <span class="telemetry-sub">Limite útil +12V: ~${Math.round(useful12vW)} W</span>
+          <span class="telemetry-value ${isPeakTrip ? "is-warn" : ""}">${dcPeakW} W</span>
+          <span class="telemetry-sub">Tolerância OCP/OPP: ~${Math.round(ocpThreshold)} W</span>
         </div>
         <div class="telemetry-card">
           <span class="telemetry-label">Estado da PSU</span>
-          <span class="telemetry-value ${hasWarn ? "is-warn" : ""}">${isOverloadSustained ? "SOBRECARGA" : isPeakRisk ? "PICO CRÍTICO" : hasWarn ? "ATENÇÃO" : "ESTÁVEL"}</span>
+          <span class="telemetry-value ${hasWarn ? "is-warn" : ""}">${isOverload ? "SOBRECARGA" : isPeakTrip ? "DESARME OCP" : hasWarn ? "ATENÇÃO" : "ESTÁVEL"}</span>
           <span class="telemetry-sub">Ambiente: ${ambC}°C</span>
         </div>
       `;
 
-      svgAcW.textContent = `${acDrawW} W`;
-      svg12vA.textContent = `${current12vA} A`;
-      svgGpuLoad.textContent = `${gpuW} W`;
-      svgCpuLoad.textContent = `${cpuW} W`;
-      svgHeatW.textContent = `Calor dissipado: ${heatW} W`;
-      svgPeakW.textContent = `Pico transiente: ${dcPeakW} W`;
-      svgPsuBox.style.stroke = hasWarn ? "var(--accent-red)" : "currentColor";
+      effBadge.textContent = `EFICIÊNCIA ATUAL: ${(eff * 100).toFixed(1)}% @ ${loadPct}%`;
 
-      let msg = "Potência e margem dentro de faixa segura para o cenário configurado.";
+      let msg = "Potência, ripple e margem transiente dentro da especificação ATX (+12V ±5%).";
       if (isBomba) {
-        msg = "Alerta: projeto genérico/sem certificação confiável apresenta risco elétrico e baixa entrega real no +12V.";
-      } else if (isOverloadSustained) {
+        msg = "Alerta crítico: fonte genérica apresenta ripple elevado e entrega real reduzida no +12V. Clique em 'Disparar Pico' para observar a queda de tensão.";
+      } else if (isOverload) {
         msg = `Sobrecarga contínua (${dcSustainedW}W DC acima de ~${Math.round(useful12vW)}W úteis no +12V). Suba a potência nominal da PSU.`;
-      } else if (isPeakRisk) {
-        msg = `Pico transiente de ${dcPeakW}W pode desarmar fontes sem folga ou padrão ATX 3.x.`;
+      } else if (isPeakTrip) {
+        msg = `Pico transiente de ${dcPeakW}W excede o limite de excursionamento (${Math.round(ocpThreshold)}W): alto risco de desligamento súbito em jogos pesados.`;
       } else if (loadPct > 85) {
-        msg = `Carga em ${loadPct}%: há pouca folga para upgrades e aumento de ruído térmico.`;
+        msg = `Carga em ${loadPct}%: baixa folga para upgrades e maior rotação da ventoinha.`;
       }
 
       diagLogEl.innerHTML = `<strong>Diagnóstico:</strong> ${msg}`;
+      drawEfficiencyCurve();
+    }
+
+    function drawEfficiencyCurve() {
+      const ctx = effCanvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = effCanvas.width;
+      const h = effCanvas.height;
+      const padL = 36, padR = 14, padT = 14, padB = 22;
+      const uw = w - padL - padR;
+      const uh = h - padT - padB;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = c.borderColor;
+      ctx.lineWidth = 1;
+      [0.7, 0.8, 0.9].forEach((val) => {
+        const y = padT + (1 - (val - 0.65) / 0.30) * uh;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+        ctx.fillStyle = c.textMuted;
+        ctx.font = "10px monospace";
+        ctx.fillText(`${Math.round(val * 100)}%`, 4, y + 3);
+      });
+
+      const peak = effPeakMap[metricsState.tier] || 0.9;
+      ctx.strokeStyle = c.textPrimary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const pct = 0.08 + (i / 40) * 0.92;
+        const val = effAtLoad(peak, pct);
+        const x = padL + pct * uw;
+        const y = padT + (1 - (val - 0.65) / 0.30) * uh;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const curPct = Math.min(1.05, Math.max(0.08, metricsState.loadRatio || 0.5));
+      const curEff = effAtLoad(peak, curPct);
+      const px = padL + Math.min(1, curPct) * uw;
+      const py = padT + (1 - (curEff - 0.65) / 0.30) * uh;
+
+      ctx.fillStyle = c.accentRed;
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = c.textMuted;
+      ctx.font = "10px monospace";
+      ctx.fillText("10%", padL, h - 6);
+      ctx.fillText("50% (Ideal)", padL + uw * 0.43, h - 6);
+      ctx.fillText("100%", w - 34, h - 6);
+    }
+
+    function drawScopeFrame() {
+      const ctx = scopeCanvas.getContext("2d");
+      const c = window.GGRTopicCore.getThemeColors();
+      const w = scopeCanvas.width;
+      const h = scopeCanvas.height;
+      const minV = 11.1;
+      const maxV = 12.6;
+      const toY = (v) => 12 + ((maxV - v) / (maxV - minV)) * (h - 24);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = c.bgPage;
+      ctx.fillRect(0, 0, w, h);
+
+      // ATX 12V limits (11.40V - 12.60V)
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = c.accentRed;
+      ctx.lineWidth = 1;
+      const yMinSpec = toY(11.4);
+      ctx.beginPath();
+      ctx.moveTo(0, yMinSpec);
+      ctx.lineTo(w, yMinSpec);
+      ctx.stroke();
+
+      ctx.strokeStyle = c.borderColor;
+      const yNom = toY(12.0);
+      ctx.beginPath();
+      ctx.moveTo(0, yNom);
+      ctx.lineTo(w, yNom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = c.textMuted;
+      ctx.font = "10px monospace";
+      ctx.fillText("12.00V", 6, yNom - 4);
+      ctx.fillStyle = c.accentRed;
+      ctx.fillText("11.40V (Limite Mín. ATX)", 6, yMinSpec - 4);
+
+      const rippleAmp = metricsState.isBomba ? 0.14 : metricsState.tier === "bronze" ? 0.045 : 0.018;
+      const baseSag = Math.min(0.32, (metricsState.loadRatio || 0.5) * (metricsState.isBomba ? 0.35 : 0.08));
+      const spikeSag = pulseEnergy * (metricsState.isBomba ? 0.65 : metricsState.isPeakTrip ? 0.55 : 0.14);
+
+      ctx.strokeStyle = (metricsState.isBomba || metricsState.isPeakTrip || pulseEnergy > 0.35) ? c.accentRed : c.textPrimary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      let latestV = 12.0;
+      for (let x = 0; x < w; x += 3) {
+        const t = x / w;
+        const transientBell = pulseEnergy > 0.01 ? Math.exp(-Math.pow((t - 0.62) * 8, 2)) * spikeSag : 0;
+        const ripple = Math.sin(x * 0.25 + phase) * rippleAmp + Math.cos(x * 0.65 - phase * 1.4) * (rippleAmp * 0.45);
+        const v = Math.max(11.05, Math.min(12.55, 12.05 - baseSag - transientBell + ripple));
+        latestV = v;
+        const y = toY(v);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const minObserved = (12.05 - baseSag - spikeSag - rippleAmp).toFixed(2);
+      const tripped = Number(minObserved) < 11.4;
+      scopeBadge.textContent = `${minObserved} V mín · ${tripped ? "FALHA ATX / OCP" : "DENTRO ATX"}`;
+      scopeBadge.style.color = tripped ? "var(--accent-red)" : "";
+
+      if (pulseEnergy > 0.005) {
+        pulseEnergy *= 0.965;
+      } else {
+        pulseEnergy = 0;
+      }
+      phase += 0.18;
+      requestAnimationFrame(drawScopeFrame);
     }
 
     [wattsEl, tierEl, gpuEl, cpuEl, spikeEl, ambEl].forEach((el) => {
@@ -216,12 +256,17 @@
       el.addEventListener("change", compute);
     });
 
+    btnPulse?.addEventListener("click", () => {
+      pulseEnergy = 1.0;
+    });
+
     btnHeavy?.addEventListener("click", () => {
       wattsEl.value = "750";
       tierEl.value = "gold";
       gpuEl.value = "420";
       cpuEl.value = "210";
-      spikeEl.value = "1.8";
+      spikeEl.value = "1.9";
+      pulseEnergy = 1.0;
       compute();
     });
 
@@ -241,167 +286,41 @@
       cpuEl.value = "155";
       spikeEl.value = "1.4";
       ambEl.value = "25";
+      pulseEnergy = 0;
       compute();
     });
 
+    document.addEventListener("ggr-theme-change", drawEfficiencyCurve);
+
     compute();
-  }
-
-  function renderXRay() {
-    const container = document.getElementById("xray-container");
-    if (!container) return;
-
-    container.innerHTML = data.xrays
-      .map(
-        (item, idx) => `
-        <article class="xray-card" id="xray-${idx}">
-          <button type="button" class="xray-trigger" aria-expanded="false" aria-controls="xray-body-${idx}">
-            <span>${item.question}</span>
-            <span class="xray-indicator" aria-hidden="true">+</span>
-          </button>
-          <div id="xray-body-${idx}" class="xray-body">
-            <p>${item.answer}</p>
-          </div>
-        </article>`
-      )
-      .join("");
-
-    container.addEventListener("click", (e) => {
-      const btn = e.target.closest(".xray-trigger");
-      if (!btn) return;
-      const card = btn.closest(".xray-card");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-
-      btn.setAttribute("aria-expanded", String(!expanded));
-      card.classList.toggle("is-open", !expanded);
-      btn.querySelector(".xray-indicator").textContent = !expanded ? "−" : "+";
-    });
-  }
-
-  function renderQuiz() {
-    const container = document.getElementById("quiz-container");
-    if (!container) return;
-
-    const answers = new Map();
-
-    container.innerHTML = `
-      ${data.quiz
-        .map(
-          (q, qIndex) => `
-          <div class="quiz-question" data-qid="${q.id}">
-            <p class="quiz-q-title">${qIndex + 1}. ${q.prompt}</p>
-            <div class="quiz-options">
-              ${q.options
-                .map(
-                  (opt, oIndex) => `
-                  <button type="button" class="quiz-option-btn" data-qindex="${qIndex}" data-oindex="${oIndex}">
-                    ${opt}
-                  </button>`
-                )
-                .join("")}
-            </div>
-            <div class="quiz-feedback" hidden></div>
-          </div>`
-        )
-        .join("")}
-      <button type="button" id="quiz-finish-btn" class="btn-primary-red">Calcular Pontuação Final</button>
-      <div id="quiz-score" class="quiz-score" aria-live="polite"></div>
-    `;
-
-    container.addEventListener("click", (e) => {
-      const optBtn = e.target.closest(".quiz-option-btn");
-      if (optBtn) {
-        const qIndex = Number(optBtn.dataset.qindex);
-        const oIndex = Number(optBtn.dataset.oindex);
-        const question = data.quiz[qIndex];
-        const qBox = optBtn.closest(".quiz-question");
-        const buttons = qBox.querySelectorAll(".quiz-option-btn");
-        const feedbackEl = qBox.querySelector(".quiz-feedback");
-
-        answers.set(qIndex, oIndex === question.correct);
-
-        buttons.forEach((b, idx) => {
-          b.disabled = true;
-          if (idx === question.correct) {
-            b.classList.add("is-correct");
-          } else if (idx === oIndex && oIndex !== question.correct) {
-            b.classList.add("is-wrong");
-          }
-        });
-
-        const isRight = oIndex === question.correct;
-        feedbackEl.hidden = false;
-        feedbackEl.innerHTML = `
-          <strong>${isRight ? "Correto:" : "Incorreto:"}</strong> ${question.explanation}
-        `;
-      }
-
-      if (e.target.id === "quiz-finish-btn") {
-        let score = 0;
-        answers.forEach((val) => {
-          if (val) score += 1;
-        });
-        const scoreEl = document.getElementById("quiz-score");
-        scoreEl.textContent = `Pontuação: ${score} / ${data.quiz.length} (${answers.size} respondidas)`;
-      }
-    });
-  }
-
-  function renderReferences() {
-    const container = document.getElementById("references-container");
-    if (!container) return;
-
-    container.innerHTML = data.references
-      .map(
-        (group) => `
-        <div class="ref-card">
-          <h3>${group.category}</h3>
-          <ul>
-            ${group.items
-              .map(
-                (item) => `
-                <li>
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-                  <span>${item.note}</span>
-                </li>`
-              )
-              .join("")}
-          </ul>
-        </div>`
-      )
-      .join("");
-  }
-
-  function initScrollSpy() {
-    const links = document.querySelectorAll("#anchor-list a");
-    const sections = document.querySelectorAll(".topic-main section[id]");
-    if (!links.length || !sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            links.forEach((a) => {
-              a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`);
-            });
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -65% 0px" }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
+    requestAnimationFrame(drawScopeFrame);
   }
 
   async function init() {
-    initThemeSync();
-    await loadContent();
-    initPsuSim();
-    renderXRay();
-    renderQuiz();
-    renderReferences();
-    initScrollSpy();
+    const core = window.GGRTopicCore;
+    core.initThemeSync();
+    const data = await core.loadTopicContent(FALLBACK_CONTENT);
+
+    initPsuOscilloscope();
+
+    core.mountTopicShell({
+      slug: "fontes-alimentacao",
+      checklist: {
+        badge: "SEGURANÇA ELÉTRICA DA PSU",
+        heading: "Checklist Elétrico & Cabeamento da Fonte",
+        items: [
+          { id: "psu-cabos-originais", title: "Cabos Modulares Originais", detail: "Nunca misture cabos modulares de marcas ou modelos diferentes de PSU — a pinagem do lado da fonte não é padronizada." },
+          { id: "psu-12v2x6", title: "Encaixe 12V-2x6 / PCIe", detail: "Pressionar até o clique completo sem dobrar o cabo nos primeiros 3–4 cm após o plugue." },
+          { id: "psu-cabos-separados", title: "Cabos PCIe Separados", detail: "Em GPUs de 2 ou 3 conectores 8-pin, dê preferência a cabos individuais vindos da PSU em vez de pigtail." },
+          { id: "psu-sem-estab", title: "Direto na Tomada / Filtro com DPS", detail: "Evite estabilizadores antigos; utilize filtro de linha com proteção contra surtos (DPS) e aterramento." }
+        ]
+      }
+    });
+
+    core.renderXRay("xray-container", data.xrays);
+    core.renderQuiz("quiz-container", data.quiz, "fontes-alimentacao");
+    core.renderReferences("references-container", data.references);
+    core.initScrollSpy();
   }
 
   document.addEventListener("DOMContentLoaded", init);

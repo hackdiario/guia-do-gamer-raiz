@@ -7,7 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node -e \"console.log('Static site verified')\"",
-    "lint": "node --check server.js && node --check assets/js/hub.js"
+    "lint": "node --check server.js && node --check assets/js/hub.js && node --check assets/js/topic-core.js && for f in topics/*/assets/scripts/main.js; do node --check \"$f\" || exit 1; done"
   },
   "dependencies": {
     "express": "^5.3.0"
